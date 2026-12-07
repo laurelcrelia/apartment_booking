@@ -4,7 +4,7 @@ The [README](../README.md#quick-start) has the commands for everyday use. This p
 
 ## Containers
 
-`docker compose up -d --build --wait` starts six containers and returns once all of them are healthy:
+`docker compose up -d --build --wait` starts seven containers and returns once all of them are healthy:
 
 | Container | What it does |
 |---|---|
@@ -14,10 +14,13 @@ The [README](../README.md#quick-start) has the commands for everyday use. This p
 | `apartments-worker` | publishes the apartments service's events, and updates its bookings replica from booking events |
 | `bookings-worker` | publishes the booking service's events, and updates its apartments replica from apartment events |
 | `rabbitmq` | message broker; management UI on <http://localhost:15672> (user `booking`, password from `.env`) |
+| `jaeger` | tracing; UI on <http://localhost:16686>. Keeps traces in memory only, so they are gone after a restart |
 
-Only `nginx` and the RabbitMQ UI are published, on `127.0.0.1`, so they can't be reached from other machines.
+Only `nginx`, the RabbitMQ UI and the Jaeger UI are published, on `127.0.0.1`, so they can't be reached from other machines.
 
 **Health checks.** Each worker runs two tasks, an outbox relay and an event consumer, and counts as healthy only while both are connected to RabbitMQ and working: each task writes a heartbeat file, and the health check (`python -m common.health`) fails if either is older than 30 seconds. If a task stops for good, the worker exits and Docker restarts it.
+
+**Tracing.** The services and workers send their spans to `jaeger` (OTLP over HTTP, port 4318 inside the Compose network). In the Jaeger UI, pick a service such as `bookings` and open a trace: creating a booking shows the `POST /api/bookings` request with each SQL statement it ran, the apartment lookup it made in `apartments` (if any), and later the `bookings-worker` publishing the event and the `apartments-worker` processing it. The event carries the request's trace context through the outbox and RabbitMQ to do that. SQL spans show the statement but not its parameters; statements outside a request or event, like the relay polling its outbox, are not recorded. Nothing waits for Jaeger: if it is down, spans are dropped and the app works as before.
 
 **When a service is down,** `nginx` answers its part of the API with the usual JSON `503 service_unavailable`, and the other service keeps working:
 
@@ -94,7 +97,9 @@ The services are configured through environment variables; `compose.yaml` sets t
 | `RABBITMQ_URL` | workers | (required) | RabbitMQ to publish to and consume from, including the login |
 | `TRUSTED_PROXIES` | both services | `0` | number of reverse proxies in front whose `X-Forwarded-*` headers to trust; Compose sets `1` for nginx. Leave it at `0` when a service is reachable directly |
 | `API_URL` | CLI | `http://localhost:8000` | the app the CLI talks to |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | services and workers | (unset: no tracing) | where to send traces; Compose sets `http://jaeger:4318` |
 | `APP_PORT` | Compose | `8000` | port the app is published on |
+| `JAEGER_UI_PORT` | Compose | `16686` | port the Jaeger UI is published on |
 
 ## Building for a specific Python version
 

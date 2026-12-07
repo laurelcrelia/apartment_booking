@@ -21,6 +21,7 @@ variables:
   APARTMENTS_VOLUME: apartments-data-ci-$CI_JOB_ID
   RABBITMQ_VOLUME: rabbitmq-data-ci-$CI_JOB_ID
   RABBITMQ_UI_PORT: "25672"
+  JAEGER_UI_PORT: "26686"
   APP_PORT: "18000"
 
 docker-test:
@@ -104,6 +105,8 @@ compose-e2e:
         [ "$i" = 30 ] && { echo "booking $BID never reached the apartments service"; exit 1; }
         sleep 1
       done
+    # Jaeger has one trace for that booking: request, publish and the other service's processing.
+    - python3 scripts/check_traces.py http://localhost:$JAEGER_UI_PORT bookings bookings-worker apartments-worker
     # Apartments service down: 503 for apartments, bookings still work from the replica.
     - docker compose stop apartments
     - test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:$APP_PORT/api/apartments)" = 503

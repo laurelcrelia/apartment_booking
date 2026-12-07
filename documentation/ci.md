@@ -12,6 +12,7 @@ Both pipelines run the same jobs: **GitHub Actions** (`.github/workflows/ci.yml`
   - `scripts/smoke_test.py` and the `api_tests/` suite against it;
   - data survives a restart;
   - an apartment change made while the bookings worker is stopped reaches the booking side once it is back, and booking events reach the apartments service;
+  - Jaeger has a trace following a new booking from the request through RabbitMQ to the apartments worker (`scripts/check_traces.py`);
   - with the apartments service stopped, the API answers `503` while bookings keep working;
   - only the gateway is published, and with the booking service stopped apartments keep working while bookings and deletes answer JSON `503`;
   - the CLI works through the gateway, and the tests run via Compose.
@@ -20,7 +21,7 @@ Both pipelines run the same jobs: **GitHub Actions** (`.github/workflows/ci.yml`
 
 The project is mirrored to [gitlab.inf.unibz.it](https://gitlab.inf.unibz.it/LaurelCrelia.Matt/apartment_booking). Its runner uses the **shell executor**: jobs run directly on the runner machine and use its Docker, so no Docker-in-Docker is needed.
 
-Each job uses its own Compose project, volumes (`booking-data-ci-<job id>`, `apartments-data-ci-<job id>`, `rabbitmq-data-ci-<job id>`) and ports (app `18000`, RabbitMQ UI `25672`), so CI never touches the app or data you run yourself on the same machine. The Compose job writes its own `.env` with a throwaway RabbitMQ password. Override these for your own use with `APP_PORT`, `RABBITMQ_UI_PORT`, `BOOKING_VOLUME`, `APARTMENTS_VOLUME` and `RABBITMQ_VOLUME`.
+Each job uses its own Compose project, volumes (`booking-data-ci-<job id>`, `apartments-data-ci-<job id>`, `rabbitmq-data-ci-<job id>`) and ports (app `18000`, RabbitMQ UI `25672`, Jaeger UI `26686`), so CI never touches the app or data you run yourself on the same machine. The Compose job writes its own `.env` with a throwaway RabbitMQ password. Override these for your own use with `APP_PORT`, `RABBITMQ_UI_PORT`, `JAEGER_UI_PORT`, `BOOKING_VOLUME`, `APARTMENTS_VOLUME` and `RABBITMQ_VOLUME`.
 
 To start a pipeline by hand: **Build → Pipelines → New pipeline**.
 

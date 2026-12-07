@@ -14,6 +14,7 @@ from flask import Flask
 from werkzeug.exceptions import HTTPException
 
 from common.http import handle_http_error, trust_proxies
+from common.tracing import init_tracing
 
 from .api import api
 from .service import BookingService, open_service
@@ -39,4 +40,5 @@ def create_app(service: BookingService | None = None) -> Flask:
     trust_proxies(app)
     app.register_blueprint(api)
     app.register_error_handler(HTTPException, handle_http_error)
+    init_tracing("bookings", app)
     return app
