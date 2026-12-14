@@ -33,7 +33,7 @@ The pages do the same: each one shows its own service's data, with a notice abou
 
 ## Images
 
-Each service has its own Dockerfile and image, holding only its own code and the shared `common/` package, so one can be rebuilt and redeployed without the other, for example with `docker compose up -d --build bookings bookings-worker`. A service's API and its worker run from the same image with different commands.
+Each service has its own Dockerfile and image, holding only its own code and the shared `common/` package, so one can be rebuilt and redeployed without the other, for example with `docker compose up -d --build --no-deps bookings bookings-worker`. A service's API and its worker run from the same image with different commands.
 
 | Dockerfile | Image | Used by |
 |---|---|---|

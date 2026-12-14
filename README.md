@@ -77,6 +77,8 @@ A **frontend** and two **microservices** behind an **NGINX gateway**. Each servi
 - Every change and its event are saved in one transaction (outbox); each service's worker publishes the events and applies the other service's events to its replica, which can lag a moment behind.
 - **Jaeger** shows each request as one trace across the services: the HTTP calls between them, and the events it caused, through the outbox and RabbitMQ to the other service's worker (`common/tracing.py`, OpenTelemetry).
 
+How it measures up against the course's code review questions: [documentation/code-review.md](documentation/code-review.md).
+
 How it got here: [documentation/microservices-plan.md](documentation/microservices-plan.md) and [documentation/gateway-plan.md](documentation/gateway-plan.md).
 
 ## REST API
