@@ -66,12 +66,14 @@ Data is kept across upgrades. Apartments and bookings that existed before their 
 
 **From a version with the built-in `booking`/`booking` RabbitMQ login:** either keep that password (`RABBITMQ_PASSWORD=booking` in `.env`) or change it as described under [Secrets](#secrets).
 
-**From the JSON version** (everything in `/data/data.json`): start the new version once so both volumes exist, then copy the data in, keeping all IDs:
+**From the JSON version** (everything in `/data/data.json`): start the new version once so both volumes exist, then let each service copy its own part in, keeping all IDs:
 
 ```sh
 docker compose up -d --build --wait
-docker compose run --rm --no-deps -v apartments-data:/apartments --entrypoint python bookings \
-  -m bookings_service.migrate /data/data.json --apartments-db /apartments/apartments.db
+docker compose run --rm --no-deps -v booking-data:/old:ro --entrypoint python apartments \
+  -m apartments_service.migrate /old/data.json
+docker compose run --rm --no-deps --entrypoint python bookings \
+  -m bookings_service.migrate /data/data.json
 ```
 
 **From the first SQLite version** (`apartments.db` still in `booking-data`): move it to the apartments service's volume:

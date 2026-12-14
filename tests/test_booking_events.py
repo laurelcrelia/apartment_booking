@@ -9,7 +9,8 @@ import unittest
 from contextlib import closing
 from functools import partial
 
-from bookings_service.migrate import migrate
+from apartments_service.migrate import migrate as migrate_apartments
+from bookings_service.migrate import migrate as migrate_bookings
 from bookings_service.repos import BookingRepo
 from apartments_service.consumer import handle_booking_event, on_message
 from apartments_service.repo import ApartmentRepo
@@ -155,7 +156,8 @@ class BothWaysTests(unittest.TestCase):
                            "bookings": {"1": {"id": 1, "apartment_id": 1, "guest": "Ann", "check_in": "2026-11-01",
                                               "check_out": "2026-11-05", "status": "active"}}}, f)
             dbs = os.path.join(tmp, "apartments.db"), os.path.join(tmp, "bookings.db")
-            migrate(data, *dbs)
+            migrate_apartments(data, dbs[0])
+            migrate_bookings(data, dbs[1])
             svc = Services(*dbs)
             self.assertEqual([r["id"] for r in svc.apartments_repo.bookings.list()], [1])
 

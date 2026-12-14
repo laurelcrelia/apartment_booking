@@ -158,7 +158,7 @@ python3 -m devstack            # the app on http://localhost:8000; Ctrl+C to sto
 | browser tests (Playwright, Python 3.10+) | `pip install -r requirements-e2e.txt`, `python3 -m playwright install chromium` once, then `python3 -m unittest discover -s e2e -v` (`HEADED=1` to watch) |
 | smoke test of a running app | `python3 scripts/smoke_test.py http://localhost:8000` |
 
-To import data from the old JSON version: `python3 -m bookings_service.migrate data.json`.
+To import data from the old JSON version, each service imports its own part: `python3 -m apartments_service.migrate data.json`, then `python3 -m bookings_service.migrate data.json`.
 
 CI runs all of these on GitHub Actions and GitLab, plus end-to-end checks against the Docker Compose stack: see [documentation/ci.md](documentation/ci.md).
 
