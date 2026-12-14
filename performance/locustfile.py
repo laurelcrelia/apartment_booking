@@ -9,10 +9,11 @@ apartment_ids = []
 
 @events.test_start.add_listener
 def create_apartments(environment, **kwargs):
-    """Every run starts with the same 50 apartments."""
-    apartment_ids.clear()
-    for n in range(50):
-        res = requests.post(f"{environment.host}/api/apartments", timeout=10,
+    """Every level uses the same 50 apartments; the first one creates them."""
+    url = f"{environment.host}/api/apartments"
+    apartment_ids[:] = [a["id"] for a in requests.get(url, timeout=10).json()]
+    for n in range(len(apartment_ids), 50):
+        res = requests.post(url, timeout=10,
                             json={"name": f"Load test {n}", "address": "Test street", "rooms": 2, "price": 50})
         res.raise_for_status()
         apartment_ids.append(res.json()["id"])
