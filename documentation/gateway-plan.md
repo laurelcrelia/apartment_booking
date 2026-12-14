@@ -80,7 +80,7 @@ Containers: `nginx`, `apartments`, `apartments-worker`, `bookings`, `bookings-wo
 | `/static/*`, `/api/docs` | static files (`/api/openapi.yaml` stays served by the booking service, as part of the documented API) |
 | `/api/apartments`, `/api/apartments/*` | apartments service |
 | `/api/bookings`, `/api/bookings/*` | bookings service |
-| `/api/health` | answered by NGINX itself |
+| `/api/health` | bookings service, which also checks the apartments service |
 | any other `/api/*` | JSON `404 not_found`, answered by NGINX |
 | a service that doesn't answer | JSON `503 service_unavailable` instead of NGINX's HTML `502` |
 

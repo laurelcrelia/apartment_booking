@@ -304,17 +304,35 @@ paths:
     get:
       tags: [Meta]
       operationId: health
-      summary: Health check
+      summary: Health check of the whole app
+      description: Succeeds only if both services are running.
       responses:
         "200":
-          description: The service is running.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status: {type: string, enum: [ok]}
-              example: {status: ok}
+          $ref: "#/components/responses/Healthy"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /apartments/health:
+    get:
+      tags: [Meta]
+      operationId: apartmentsHealth
+      summary: Health check of the apartments service only
+      responses:
+        "200":
+          $ref: "#/components/responses/Healthy"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /bookings/health:
+    get:
+      tags: [Meta]
+      operationId: bookingsHealth
+      summary: Health check of the booking service only
+      responses:
+        "200":
+          $ref: "#/components/responses/Healthy"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /openapi.yaml:
     get:
@@ -449,6 +467,15 @@ components:
             error:
               code: conflict
               message: Apartment 1 is already booked from 2026-11-01 to 2026-11-05 (booking 1)
+    Healthy:
+      description: Running.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              status: {type: string, enum: [ok]}
+          example: {status: ok}
     ServiceUnavailable:
       description: |
         A service this request depends on (apartments or bookings) could not

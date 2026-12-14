@@ -143,6 +143,13 @@ class ApartmentsDownTests(unittest.TestCase):
         self.assertEqual(r.status_code, 503, r.json)
         self.assertEqual(r.json["error"]["code"], "service_unavailable")
 
+    def test_app_health_fails_but_the_service_itself_is_healthy(self):
+        r = self.client.get("/api/health")
+        self.assertEqual((r.status_code, r.json["error"]["code"]), (503, "service_unavailable"))
+        self.assertIn("apartments service is unavailable", r.json["error"]["message"])
+        # Docker checks this one, so an apartments outage doesn't make bookings unhealthy.
+        self.assertEqual(self.client.get("/api/bookings/health").status_code, 200)
+
     def test_bookings_without_apartments_still_work(self):
         r = self.client.get("/api/bookings")
         self.assertEqual((r.status_code, r.json), (200, []))
@@ -161,6 +168,9 @@ class BookingsDownTests(unittest.TestCase):
         self.assertEqual((r.status_code, r.json["error"]["code"]), (503, "service_unavailable"))
         self.assertIn("booking service is unavailable", r.json["error"]["message"])
         self.assertEqual(self.client.get("/api/apartments/1").status_code, 200)
+
+    def test_the_service_itself_is_healthy(self):
+        self.assertEqual(self.client.get("/api/apartments/health").status_code, 200)
 
     def test_reads_and_search_keep_working(self):
         self.assertEqual(len(self.client.get("/api/apartments").json), 1)

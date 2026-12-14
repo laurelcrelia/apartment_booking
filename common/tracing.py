@@ -51,7 +51,7 @@ def init_tracing(service_name: str, app=None) -> None:  # pragma: no cover - nee
     _trace_sqlite(provider)
     if app is not None:
         from opentelemetry.instrumentation.flask import FlaskInstrumentor
-        FlaskInstrumentor().instrument_app(app, excluded_urls="api/health")
+        FlaskInstrumentor().instrument_app(app, excluded_urls="/health$")
 
 
 def _trace_sqlite(provider) -> None:  # pragma: no cover - needs Jaeger; exercised by the Compose CI job

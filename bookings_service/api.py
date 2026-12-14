@@ -67,8 +67,17 @@ def update_booking(booking_id: int):
 
 # ---------- meta ----------
 
+@api.get("/bookings/health")
+def bookings_health():
+    """Is this service running? Says nothing about the apartments service."""
+    return jsonify(status="ok")
+
+
 @api.get("/health")
 def health():
+    """Is the whole app running? 503 if the apartments service doesn't answer.
+    (If this service is down, the gateway answers 503 for it.)"""
+    svc().check_apartments()
     return jsonify(status="ok")
 
 

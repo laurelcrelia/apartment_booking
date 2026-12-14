@@ -94,7 +94,8 @@ Base URL: `http://localhost:8000/api`. The full specification, with schemas, exa
 | POST | `/bookings` | Create a booking | 201 + `Location` |
 | GET | `/bookings/{id}` | Show a booking | 200 |
 | PATCH | `/bookings/{id}` | Change a booking, or cancel it with `{"status": "cancelled"}` | 200 |
-| GET | `/health` | Health check | 200 |
+| GET | `/health` | Health check of the whole app: `503` if either service is down | 200 |
+| GET | `/apartments/health`, `/bookings/health` | Health check of one service | 200 |
 
 Errors share one shape, e.g. `{"error": {"code": "conflict", "message": "Apartment 1 is already booked from 2026-11-01 to 2026-11-05 (booking 1)"}}`:
 

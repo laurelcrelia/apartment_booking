@@ -117,6 +117,8 @@ compose-e2e:
     # Apartments service down: 503 for apartments, bookings still work from the replica.
     - docker compose stop apartments
     - test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:$APP_PORT/api/apartments)" = 503
+    - test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:$APP_PORT/api/health)" = 503
+    - curl -fsS http://localhost:$APP_PORT/api/bookings/health
     - "curl -fsS -X POST -H 'Content-Type: application/json' -d \"{\\\"apartment_id\\\": $ID, \\\"check_in\\\": \\\"2099-12-10\\\", \\\"check_out\\\": \\\"2099-12-11\\\"}\" http://localhost:$APP_PORT/api/bookings"
     - docker compose start apartments
     - docker compose up -d --wait
