@@ -1,5 +1,6 @@
 """The two services talking to each other over HTTP, as deployed."""
 import threading
+import time
 import unittest
 from functools import partial
 
@@ -80,6 +81,18 @@ class HttpApartmentsTests(SplitTestCase):
     def test_unreachable_service(self):
         with self.assertRaisesRegex(ServiceUnavailableError, "apartments service is unavailable"):
             HttpApartments(closed_port_url()).get(1)
+
+    def test_slow_service_means_unavailable(self):
+        """It accepts the request but doesn't answer in time, unlike one that is down."""
+        finish = threading.Event()
+        slow = Flask(__name__)
+        slow.get("/api/apartments/<int:i>")(lambda i: ({"waited": finish.wait(10)}, 200))
+        client = HttpApartments(serve(self, slow), timeout=0.2)
+        self.addCleanup(finish.set)
+        started = time.monotonic()
+        with self.assertRaisesRegex(ServiceUnavailableError, "apartments service is unavailable"):
+            client.get(1)
+        self.assertLess(time.monotonic() - started, 5)
 
     def test_server_errors_and_bad_responses_mean_unavailable(self):
         broken = Flask(__name__)

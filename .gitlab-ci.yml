@@ -122,6 +122,13 @@ compose-e2e:
     - "curl -fsS -X POST -H 'Content-Type: application/json' -d \"{\\\"apartment_id\\\": $ID, \\\"check_in\\\": \\\"2099-12-10\\\", \\\"check_out\\\": \\\"2099-12-11\\\"}\" http://localhost:$APP_PORT/api/bookings"
     - docker compose start apartments
     - docker compose up -d --wait
+    # A service that hangs (accepts connections but never answers) gives 503 within seconds.
+    - docker compose pause apartments
+    - test "$(curl -s --max-time 15 -o body.json -w '%{http_code}' http://localhost:$APP_PORT/api/apartments)" = 503
+    - grep -q '"service_unavailable"' body.json
+    - curl -fsS --max-time 5 http://localhost:$APP_PORT/api/bookings > /dev/null
+    - docker compose unpause apartments
+    - docker compose up -d --wait
     # Gateway routes by path: only the gateway is published, and with the booking service down only
     # its parts fail (bookings, and deletes, which need the active-bookings check).
     # Compose prints ":0" for a port that isn't published, "host:port" otherwise.

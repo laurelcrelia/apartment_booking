@@ -27,6 +27,8 @@ Only `nginx`, the RabbitMQ UI and the Jaeger UI are published, on `127.0.0.1`, s
 - with `apartments` down, bookings (including creating them) still work;
 - with `bookings` down, apartments and availability search still work, but deleting an apartment answers `503`, since it needs the booking service's check.
 
+A service that hangs counts as down too: `nginx` waits at most 10 seconds for an answer, and the services wait 3 seconds for each other.
+
 The pages do the same: each one shows its own service's data, with a notice about what is missing from the other.
 
 ## Images
