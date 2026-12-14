@@ -196,6 +196,9 @@ jobs:
           grep -q '"service_unavailable"' body.json
           curl -fsS --max-time 5 http://localhost:8000/api/bookings > /dev/null
           docker compose unpause apartments
+          # Its health checks failed while paused, and `up --wait` gives up on an unhealthy
+          # container at once; a restart makes it start over.
+          docker compose restart apartments
           docker compose up -d --wait
 
       - name: Gateway routes by path; with the booking service down only its parts fail

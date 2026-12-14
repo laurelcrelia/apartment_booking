@@ -128,6 +128,9 @@ compose-e2e:
     - grep -q '"service_unavailable"' body.json
     - curl -fsS --max-time 5 http://localhost:$APP_PORT/api/bookings > /dev/null
     - docker compose unpause apartments
+    # Its health checks failed while paused, and "up --wait" gives up on an unhealthy
+    # container at once; a restart makes it start over.
+    - docker compose restart apartments
     - docker compose up -d --wait
     # Gateway routes by path: only the gateway is published, and with the booking service down only
     # its parts fail (bookings, and deletes, which need the active-bookings check).
