@@ -109,9 +109,10 @@ function updateNights(form) {
 }
 
 class ApiError extends Error {
-  constructor(status, message) {
+  constructor(status, message, gatewayBadRequest = false) {
     super(message);
     this.status = status;
+    this.gatewayBadRequest = gatewayBadRequest;
   }
 }
 
@@ -119,14 +120,30 @@ class ApiError extends Error {
 async function api(path) {
   let response;
   try {
-    response = await fetch(path, { headers: { Accept: "application/json" } });
+    response = await fetch(path, {
+      headers: { Accept: "application/json" }
+    });
   } catch (err) {
     throw new ApiError(0, "Could not reach the server.");
   }
+
   const data = await response.json().catch(() => null);
+
   if (!response.ok) {
-    throw new ApiError(response.status, data && data.error ? data.error.message : `Request failed (${response.status})`);
+    const gatewayBadRequest =
+      response.status === 400 &&
+      data === null &&
+      (response.headers.get("content-type") || "").includes("text/html");
+
+    throw new ApiError(
+      response.status,
+      data && data.error
+        ? data.error.message
+        : `Request failed (${response.status})`,
+      gatewayBadRequest
+    );
   }
+
   return data;
 }
 
@@ -136,7 +153,14 @@ async function optional(request) {
   try {
     return await request;
   } catch (err) {
-    if (err instanceof ApiError && (err.status === 0 || err.status >= 500)) return null;
+    if (
+      err instanceof ApiError &&
+      (err.status === 0 ||
+       err.status >= 500 ||
+       err.gatewayBadRequest)
+    ) {
+      return null;
+    }
     throw err;
   }
 }
