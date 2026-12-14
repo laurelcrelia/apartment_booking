@@ -79,6 +79,8 @@ A **frontend** and two **microservices** behind an **NGINX gateway**. Each servi
 
 How it measures up against the course's code review questions: [documentation/code-review.md](documentation/code-review.md).
 
+Checkpoint 8 quality assessment: [documentation/quality-assessment.md](documentation/quality-assessment.md).
+
 How it got here: [documentation/microservices-plan.md](documentation/microservices-plan.md) and [documentation/gateway-plan.md](documentation/gateway-plan.md).
 
 ## REST API
