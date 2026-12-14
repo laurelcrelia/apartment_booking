@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apartment Booking Architecture</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
+<style>
+/* VOICE work: a code review for a class, plain English, every claim next to its evidence
+   IDEA a review sheet: eight questions from the professor, each answered with a verdict
+   PICTURE the scorecard of eight verdicts at the top, then C4 diagrams at three zoom levels
+   COLOUR white ground, black ink; C4 blues for diagrams; verdict colours green, blue, amber, red
+   TYPE Figtree 800 for headings, Figtree 400/600 for text
+   LAYOUT title and scorecard first; system in C4; eight answer cards; short closing sections */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#111418,#e9ecf1);--mute:light-dark(#545b66,#a3abb7);--line:light-dark(#dfe3e8,#2a3039);--soft:light-dark(#f4f6f8,#161a21);--blue:light-dark(#0a5cff,#6b9dff);--red:light-dark(#d7261f,#ff6a62);--green:light-dark(#00884d,#2fc27f);--amber:light-dark(#b06f00,#ffb400)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font-size:clamp(32px,4.4vw,48px);line-height:1.05;letter-spacing:-.02em;font-weight:800;margin:0 0 16px;text-wrap:balance;max-width:20em}
+h2{font-size:28px;line-height:1.15;letter-spacing:-.01em;font-weight:800;margin:0 0 12px;text-wrap:balance}
+h3{font-size:19px;margin:20px 0 6px;font-weight:800}
+h4{font-size:15px;margin:12px 0 4px;font-weight:800}
+p{margin:0 0 12px;max-width:72ch}
+.lead{font-size:18px;max-width:66ch}
+.meta{color:var(--mute);font-size:14px}
+a{color:var(--blue)}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--soft);padding:14px 16px;border-radius:8px;font-size:14px;line-height:1.5;margin:0 0 12px}
+pre code{background:none;padding:0}
+.alt{background:var(--soft)}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-block:1px solid var(--line);background:var(--bg);scrollbar-width:thin}
+nav.scroll a{flex:none;text-decoration:none;color:var(--ink);font-size:14px;font-weight:600;padding:8px 12px;border-radius:999px;border:1px solid var(--line);min-height:40px;display:flex;align-items:center}
+nav.scroll a:hover,nav.scroll a:focus-visible{border-color:var(--ink);outline:none}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+.scroll{overflow-x:auto}
+.v{display:inline-block;font-size:13px;font-weight:800;padding:2px 10px;border-radius:999px;white-space:nowrap;color:light-dark(#fff,#0e1116)}
+.v.s{background:var(--green)}.v.g{background:var(--blue)}.v.m{background:var(--amber)}.v.w{background:var(--red)}.v.p{background:var(--ink)}
+.score{list-style:none;margin:24px 0 0;padding:0;border-top:2px solid var(--ink)}
+.score li{display:grid;grid-template-columns:2.2em minmax(0,13em) 6.5em minmax(0,1fr);gap:4px 14px;align-items:baseline;padding:11px 0;border-bottom:1px solid var(--line)}
+.score .n{font-weight:800;color:var(--mute);font-variant-numeric:tabular-nums}
+.score a{font-weight:800;color:var(--ink);text-decoration:none}
+.score a:hover{text-decoration:underline}
+@media(max-width:640px){.score li{grid-template-columns:2em minmax(0,1fr) auto}.score li span:last-child{grid-column:2/-1}}
+.map{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg)}
+figure{margin:24px 0 0}
+figcaption{font-size:15px;color:var(--mute);margin-top:10px;max-width:90ch}
+.c4 h3{margin:0 0 10px}
+.c4s svg{display:block;width:100%;min-width:620px;max-width:1000px;height:auto;margin:0 auto}
+.c4l svg{display:block;width:100%;min-width:760px;height:auto}
+.jump{display:flex;gap:6px;margin:14px 0 0}
+.jump a{flex:none;text-decoration:none;color:var(--ink);font-size:14px;font-weight:600;padding:8px 14px;border-radius:999px;border:1px solid var(--line);min-height:40px;display:flex;align-items:center}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px 32px;margin:8px 0 0;padding:0;list-style:none}
+.facts li{border-top:3px solid var(--blue);padding-top:8px}
+.facts b{display:block}
+.pts{display:grid;gap:16px}
+.pt{border:1px solid var(--line);border-radius:12px;padding:20px 22px;background:var(--bg);display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:4px 36px}
+.pt>header{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-bottom:4px}
+.pt>header h3{margin:0;font-size:21px}
+.pt>header .q{flex-basis:100%;color:var(--mute);font-size:15px;font-style:italic}
+.pt ul{margin:4px 0 10px;padding-left:20px}
+.pt li{margin:4px 0}
+.side{border-left:1px solid var(--line);padding-left:24px;font-size:15px}
+.side h4:first-child{margin-top:0}
+.side a{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;overflow-wrap:anywhere}
+@media(max-width:820px){.pt{grid-template-columns:minmax(0,1fr)}.side{border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:6px}}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:8px 0 12px}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{font-weight:800;font-size:14px;border-bottom:2px solid var(--ink)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:8px 40px}
+dl{margin:0;display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr);gap:8px 20px}
+dt{font-weight:800}dd{margin:0;color:var(--ink)}
+@media(max-width:600px){dl{grid-template-columns:minmax(0,1fr)}dd{margin-bottom:8px}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);font-weight:800;text-align:left;flex:none;max-width:38%}.lead{font-size:17px}.pt{padding:16px}}
+footer{color:var(--mute);font-size:14px}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band">
+<div class="wrap">
+<h1>Laurel’s booking app: a well-designed microservice system, with a few things to improve</h1>
+<p class="lead">A code review of a two-service system, following the professor’s eight questions. Each answer gives a verdict, evidence from the code, and what it means in practice.</p>
+<p class="meta">Repository <a href="https://github.com/laurelcrelia/apartment_booking">laurelcrelia/apartment_booking</a> · authors: Laurel Matt and Kleidi Gjeta · course: Continuous Integration and Delivery (76106B), unibz · reviewed at commit <code>042af12</code>. I read the code but didn’t run the app. Every code link points at that commit.</p>
+<ol class="score" aria-label="Verdicts for the eight review points">
+<li><span class="n">1</span><a href="#p1">Service boundaries</a><span><span class="v g">Good</span></span><span>Natural split. One rule is written in both services.</span></li>
+<li><span class="n">2</span><a href="#p2">Communication</a><span><span class="v m">Mixed</span></span><span>The backend handles outages well. The web pages don’t.</span></li>
+<li><span class="n">3</span><a href="#p3">Data ownership</a><span><span class="v s">Strong</span></span><span>No shared database. Data moves only through events.</span></li>
+<li><span class="n">4</span><a href="#p4">API contracts</a><span><span class="v s">Strong</span></span><span>One spec, one style, one error format, checked by tests.</span></li>
+<li><span class="n">5</span><a href="#p5">Independence</a><span><span class="v m">Mixed</span></span><span>They run separately but ship as one image with shared code.</span></li>
+<li><span class="n">6</span><a href="#p6">Testing</a><span><span class="v g">Good</span></span><span>Many tests, but none for a slow service.</span></li>
+<li><span class="n">7</span><a href="#p7">Observability</a><span><span class="v w">Weak</span></span><span>No request ID. Failed calls between services aren’t logged.</span></li>
+<li><span class="n">8</span><a href="#p8">Improvement</a><span><span class="v p">Proposal</span></span><span>Add a request ID that follows each request everywhere.</span></li>
+</ol>
+</div>
+</header>
+
+<nav class="scroll" aria-label="Sections">
+<a href="#system">The system</a><a href="#review">The 8 answers</a><a href="#other">Other findings</a><a href="#words">Words used</a><a href="#run">Run it</a>
+</nav>
+
+<section class="band" id="system">
+<div class="wrap">
+<h2>The system in one minute</h2>
+<ul class="facts">
+<li><b>Two microservices</b>Apartments and Bookings, written in Python with Flask. Each has its own SQLite database.</li>
+<li><b>One front door</b>NGINX is the only open port. It serves the web pages and sends each API call to the right service.</li>
+<li><b>Copies, not sharing</b>Each service keeps a read-only copy of the data it needs from the other, updated by events through RabbitMQ.</li>
+<li><b>Six containers</b>Each service runs as an API plus a background worker. Add NGINX and RabbitMQ and you have six.</li>
+</ul>
+<p style="margin-top:20px">The C4 diagrams below show the same system at three zoom levels: who uses it, what runs, and what’s inside one service. Colours follow the C4 convention: dark blue for people, blue for the system and its containers, light blue for components, grey for things outside the current view.</p>
+<div class="jump scroll" aria-label="C4 levels">
+<a href="#c4-context">Level 1 · Context</a><a href="#c4-containers">Level 2 · Containers</a><a href="#c4-components">Level 3 · Components</a>
+</div>
+
+<figure class="c4" id="c4-context">
+<h3>Level 1 · System context</h3>
+<div class="map scroll c4s"><svg viewBox="0 0 1000 400" role="img" aria-label="C4 system context: a web user uses the pages and a CLI user calls the REST API of the Apartment Booking system. There are no external systems."><defs><marker id="c1a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><circle cx="190" cy="28" r="24" fill="#08427B"/><rect x="75" y="46" width="230" height="112" rx="26" fill="#08427B"/><g fill="#fff" text-anchor="middle" font-family="Figtree, system-ui, sans-serif"><text x="190" y="79" font-size="16" font-weight="800">Web user</text><text x="190" y="97" font-size="12" font-weight="400" font-style="italic">[Person]</text><text x="190" y="120" font-size="13" font-weight="400">Manages apartments and</text><text x="190" y="138" font-size="13" font-weight="400">bookings in the browser</text></g><circle cx="190" cy="238" r="24" fill="#08427B"/><rect x="75" y="256" width="230" height="112" rx="26" fill="#08427B"/><g fill="#fff" text-anchor="middle" font-family="Figtree, system-ui, sans-serif"><text x="190" y="289" font-size="16" font-weight="800">CLI user</text><text x="190" y="307" font-size="12" font-weight="400" font-style="italic">[Person]</text><text x="190" y="330" font-size="13" font-weight="400">Runs booking.py commands</text><text x="190" y="348" font-size="13" font-weight="400">from a terminal</text></g><rect x="560" y="110" width="380" height="170" rx="10" fill="#1168BD"/><g fill="#fff" text-anchor="middle" font-family="Figtree, system-ui, sans-serif"><text x="750" y="164" font-size="16" font-weight="800">Apartment Booking</text><text x="750" y="181" font-size="12" font-weight="400" font-style="italic">[Software System]</text><text x="750" y="204" font-size="13" font-weight="400">Lists and searches apartments, and</text><text x="750" y="222" font-size="13" font-weight="400">creates, changes and cancels bookings</text><text x="750" y="239" font-size="13" font-weight="400">without double booking</text></g><path d="M306 102 L556 175" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#c1a)"/><g fill="currentColor" text-anchor="middle" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" font-family="Figtree, system-ui, sans-serif"><text x="410" y="112" font-size="12.5" font-weight="600">Uses the web pages</text><text x="410" y="127" font-size="12.5" font-weight="400" font-style="italic">[HTTP, localhost:8000]</text></g><path d="M306 300 L556 228" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#c1a)"/><g fill="currentColor" text-anchor="middle" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" font-family="Figtree, system-ui, sans-serif"><text x="410" y="300" font-size="12.5" font-weight="600">Calls the REST API</text><text x="410" y="315" font-size="12.5" font-weight="400" font-style="italic">[JSON/HTTP]</text></g></svg></div>
+<figcaption>Two kinds of users and no external systems: no payments, no email, no third-party API. Everything runs on one machine with Docker Compose.</figcaption>
+</figure>
+
+<figure class="c4" id="c4-containers">
+<h3>Level 2 · Containers</h3>
+<div class="map scroll c4l"><svg viewBox="0 0 1180 850" role="img" aria-label="C4 container diagram of Apartment Booking: NGINX gateway, web frontend, CLI, Apartments API, Bookings API, two SQLite databases, two workers and RabbitMQ, with their relationships."><defs><marker id="c2a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><circle cx="160" cy="24" r="24" fill="#08427B"/><rect x="65" y="42" width="190" height="70" rx="26" fill="#08427B"/><g fill="#fff" text-anchor="middle" font-family="Figtree, system-ui, sans-serif"><text x="160" y="75" font-size="16" font-weight="800">Web user</text><text x="160" y="92" font-size="12" font-weight="400" font-style="italic">[Person]</text></g><circle cx="1040" cy="24" r="24" fill="#08427B"/><rect x="945" y="42" width="190" height="70" rx="26" fill="#08427B"/><g fill="#fff" text-anchor="middle" font-family="Figtree, system-ui, sans-serif"><text x="1040" y="75" font-size="16" font-weight="800">CLI user</text><text x="1040" y="92" font-size="12" font-weight="400" font-style="italic">[Person]</text></g><rect x="20" y="140" width="1140" height="696" rx="12" fill="none" stroke="currentColor" stroke-opacity=".55" stroke-width="1.5" stroke-dasharray="8 6"/><text x="34" y="824" font-size="13" font-weight="800" fill="currentColor" paint-order="stroke" stroke="var(--bg)" stroke-width="6" stroke-linejoin="round" font-family="Figtree, system-ui, sans-serif">Apartment Booking [Software System]</text><rect x="40" y="172" width="240" height="104" rx="10" fill="#438DD5"/><g fill="#fff" text-anchor="middle" font-family="Figtree, system-ui, sans-serif"><text x="160" y="201" font-size="16" font-weight="800">Web frontend</text><text x="160" y="219" font-size="12" font-weight="400" font-style="italic">[Container: HTML, plain JS]</text><text x="160" y="242" font-size="13" font-weight="400">Pages that load and change</text><text x="160" y="260" font-size="13" font-weight="400">data through the REST API</text></g><rect x="400" y="172" width="420" height="104" rx="10" fill="#438DD5"/><g fill="#fff" text-anchor="middle" font-family="Figtree, system-ui, sans-serif"><text x="610" y="201" font-size="16" font-weight="800">NGINX gateway</text><text x="610" y="219" font-size="12" font-weight="400" font-style="italic">[Container: nginx 1.27]</text><text x="610" y="242" font-size="13" font-weight="400">Only published port. Routes /api by path,</text><text x="610" y="260" font-size="13" font-weight="400">serves the frontend, JSON 503 if a service is down</text></g><rect x="940" y="172" width="200" height="104" rx="10" fill="#438DD5"/><g fill="#fff" text-anchor="middle" font-family="Figtree, system-ui, sans-serif"><text x="1040" y="201" font-size="16" font-weight="800">CLI</text><text x="1040" y="219" font-size="12" font-weight="400" font-style="italic">[Container: Python]</text><text x="1040" y="242" font-size="13" font-weight="400">booking.py, a client</text><text x="1040" y="260" font-size="13" font-weight="400">of the REST API</text></g><path d="M160 112 V170" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#c2a)"/><g fill="currentColor" text-anchor="start" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" font-family="Figtree, system-ui, sans-serif"><text x="172" y="146" font-size="12.5" font-weight="600">Uses</text></g><path d="M1040 112 V170" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#c2a)"/><g fill="currentColor" text-anchor="start" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" font-family="Figtree, system-ui, sans-serif"><text x="1052" y="146" font-size="12.5" font-weight="600">Uses</text></g><path d="M398 205 H284" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#c2a)"/><g fill="currentColor" text-anchor="middle" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" font-family="Figtree, system-ui, sans-serif"><text x="340" y="196" font-size="12.5" font-weight="600">Serves pages</text></g><path d="M282 250 H396" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#c2a)"/><g fill="currentColor" text-anchor="middle" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" font-family="Figtree, system-ui, sans-serif"><text x="340" y="268" font-size="12.5" font-weight="600">Calls API [JSON]</text></g><path d="M938 224 H824" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#c2a)"/><g fill="currentColor" text-anchor="middle" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" font-family="Figtree, system-ui, sans-serif"><text x="880" y="204" font-size="12.5" font-weight="600">Calls REST API</text><text x="880" y="219" font-size="12.5" font-weight="400" font-style="italic">[JSON/HTTP]</text></g><rect x="60" y="340" width="360" height="124" rx="10" fill="#438DD5"/><g fill="#fff" text-anchor="middle" font-family="Figtree, system-ui, sans-serif"><text x="240" y="371" font-size="16" font-weight="800">Apartments API</text><text x="240" y="388" font-size="12" font-weight="400" font-style="italic">[Container: Python, Flask, gunicorn]</text><text x="240" y="411" font-size="13" font-weight="400">Apartment CRUD, availability search,</text><text x="240" y="429" font-size="13" font-weight="400">delete check. Writes each change and</text><text x="240" y="446" font-size="13" font-weight="400">its event in one transaction</text></g><rect x="760" y="340" width="360" height="124" rx="10" fill="#438DD5"/><g fill="#fff" text-anchor="middle" font-family="Figtree, system-ui, sans-serif"><text x="940" y="371" font-size="16" font-weight="800">Bookings API</text><text x="940" y="388" font-size="12" font-weight="400" font-style="italic">[Container: Python, Flask, gunicorn]</text><text x="940" y="411" font-size="13" font-weight="400">Booking CRUD, overlap rule, cancel,</text><text x="940" y="429" font-size="13" font-weight="400">serves openapi.yaml. Writes each</text><text x="940" y="446" font-size="13" font-weight="400">change and its event in one transaction</text></g><path d="M520 278 V306 H240 V338" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#c2a)"/><g fill="currentColor" text-anchor="middle" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" font-family="Figtree, system-ui, sans-serif"><text x="380" y="299" font-size="12.5" font-weight="600">/api/apartments* [HTTP]</text></g><path d="M700 278 V306 H940 V338" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#c2a)"/><g fill="currentColor" text-anchor="middle" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" font-family="Figtree, system-ui, sans-serif"><text x="830" y="299" font-size="12.5" font-weight="600">other /api/* [HTTP]</text></g><path d="M422 382 H756" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="7 5" marker-end="url(#c2a)"/><g fill="currentColor" text-anchor="middle" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" font-family="Figtree, system-ui, sans-serif"><text x="590" y="360" font-size="12.5" font-weight="600">Checks active bookings before delete</text><text x="590" y="375" font-size="12.5" font-weight="400" font-style="italic">[JSON/HTTP, 3 s timeout]</text></g><path d="M758 428 H424" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="7 5" marker-end="url(#c2a)"/><g fill="currentColor" text-anchor="middle" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" font-family="Figtree, system-ui, sans-serif"><text x="590" y="450" font-size="12.5" font-weight="600">Looks up an apartment it doesn&#x27;t know</text><text x="590" y="465" font-size="12.5" font-weight="400" font-style="italic">[JSON/HTTP, 3 s timeout]</text></g><path d="M140 532a100.0 12 0 0 0 200 0v80a100.0 12 0 0 1 -200 0z" fill="#438DD5"/><ellipse cx="240.0" cy="532" rx="100.0" ry="12" fill="#438DD5" stroke="#fff" stroke-opacity=".45" stroke-width="1.5"/><g fill="#fff" text-anchor="middle" font-family="Figtree, system-ui, sans-serif"><text x="240" y="554" font-size="16" font-weight="800">apartments.db</text><text x="240" y="572" font-size="12" font-weight="400" font-style="italic">[Container: SQLite, WAL]</text><text x="240" y="595" font-size="13" font-weight="400">apartments, outbox,</text><text x="240" y="613" font-size="13" font-weight="400">bookings_replica</text></g><path d="M840 532a100.0 12 0 0 0 200 0v80a100.0 12 0 0 1 -200 0z" fill="#438DD5"/><ellipse cx="940.0" cy="532" rx="100.0" ry="12" fill="#438DD5" stroke="#fff" stroke-opacity=".45" stroke-width="1.5"/><g fill="#fff" text-anchor="middle" font-family="Figtree, system-ui, sans-serif"><text x="940" y="554" font-size="16" font-weight="800">bookings.db</text><text x="940" y="572" font-size="12" font-weight="400" font-style="italic">[Container: SQLite, WAL]</text><text x="940" y="595" font-size="13" font-weight="400">bookings, outbox,</text><text x="940" y="613" font-size="13" font-weight="400">apartments_replica</text></g><path d="M240 466 V518" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#c2a)" marker-start="url(#c2a)"/><g fill="currentColor" text-anchor="start" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" font-family="Figtree, system-ui, sans-serif"><text x="252" y="496" font-size="12.5" font-weight="600">Reads/writes [SQL]</text></g><path d="M940 466 V518" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#c2a)" marker-start="url(#c2a)"/><g fill="currentColor" text-anchor="start" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" font-family="Figtree, system-ui, sans-serif"><text x="952" y="496" font-size="12.5" font-weight="600">Reads/writes [SQL]</text></g><rect x="490" y="520" width="200" height="104" rx="10" fill="#438DD5"/><g fill="#fff" text-anchor="middle" font-family="Figtree, system-ui, sans-serif"><text x="590" y="549" font-size="16" font-weight="800">RabbitMQ</text><text x="590" y="567" font-size="12" font-weight="400" font-style="italic">[Container: RabbitMQ 4.1]</text><text x="590" y="590" font-size="13" font-weight="400">2 topic exchanges,</text><text x="590" y="608" font-size="13" font-weight="400">2 durable queues</text></g><rect x="60" y="690" width="360" height="100" rx="10" fill="#438DD5"/><g fill="#fff" text-anchor="middle" font-family="Figtree, system-ui, sans-serif"><text x="240" y="717" font-size="16" font-weight="800">apartments-worker</text><text x="240" y="735" font-size="12" font-weight="400" font-style="italic">[Container: Python, pika]</text><text x="240" y="758" font-size="13" font-weight="400">Outbox relay + consumer of</text><text x="240" y="776" font-size="13" font-weight="400">booking events</text></g><rect x="760" y="690" width="360" height="100" rx="10" fill="#438DD5"/><g fill="#fff" text-anchor="middle" font-family="Figtree, system-ui, sans-serif"><text x="940" y="717" font-size="16" font-weight="800">bookings-worker</text><text x="940" y="735" font-size="12" font-weight="400" font-style="italic">[Container: Python, pika]</text><text x="940" y="758" font-size="13" font-weight="400">Outbox relay + consumer of</text><text x="940" y="776" font-size="13" font-weight="400">apartment events</text></g><path d="M240 688 V628" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#c2a)" marker-start="url(#c2a)"/><g fill="currentColor" text-anchor="start" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" font-family="Figtree, system-ui, sans-serif"><text x="252" y="662" font-size="12.5" font-weight="600">Outbox out, replica in [SQL]</text></g><path d="M940 688 V628" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#c2a)" marker-start="url(#c2a)"/><g fill="currentColor" text-anchor="start" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" font-family="Figtree, system-ui, sans-serif"><text x="952" y="662" font-size="12.5" font-weight="600">Outbox out, replica in [SQL]</text></g><path d="M422 740 H570 V628" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#c2a)" marker-start="url(#c2a)"/><g fill="currentColor" text-anchor="middle" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" font-family="Figtree, system-ui, sans-serif"><text x="494" y="690" font-size="12.5" font-weight="600">Publishes apartment.*</text><text x="494" y="705" font-size="12.5" font-weight="600">consumes booking.*</text><text x="494" y="720" font-size="12.5" font-weight="400" font-style="italic">[AMQP]</text></g><path d="M758 740 H610 V628" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#c2a)" marker-start="url(#c2a)"/><g fill="currentColor" text-anchor="middle" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" font-family="Figtree, system-ui, sans-serif"><text x="686" y="690" font-size="12.5" font-weight="600">Publishes booking.*</text><text x="686" y="705" font-size="12.5" font-weight="600">consumes apartment.*</text><text x="686" y="720" font-size="12.5" font-weight="400" font-style="italic">[AMQP]</text></g></svg></div>
+<figcaption>Dashed arrows are the only two direct calls between the services. AMQP arrows are events. Each API shares its database file only with its own worker.</figcaption>
+</figure>
+
+<figure class="c4" id="c4-components">
+<h3>Level 3 · Components of the Bookings service</h3>
+<div class="map scroll c4l"><svg viewBox="0 0 1240 780" role="img" aria-label="C4 component diagram of the Bookings API and bookings-worker: REST controller, BookingService, BookingRepo and HttpApartments in the API; outbox relay and apartment event consumer in the worker; with NGINX, the Apartments API, bookings.db and RabbitMQ around them."><defs><marker id="c3a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><rect x="80" y="4" width="300" height="78" rx="10" fill="#438DD5"/><g fill="#fff" text-anchor="middle" font-family="Figtree, system-ui, sans-serif"><text x="230" y="41" font-size="16" font-weight="800">NGINX gateway</text><text x="230" y="58" font-size="12" font-weight="400" font-style="italic">[Container: nginx]</text></g><rect x="40" y="118" width="720" height="470" rx="12" fill="none" stroke="currentColor" stroke-opacity=".55" stroke-width="1.5" stroke-dasharray="8 6"/><text x="54" y="576" font-size="13" font-weight="800" fill="currentColor" paint-order="stroke" stroke="var(--bg)" stroke-width="6" stroke-linejoin="round" font-family="Figtree, system-ui, sans-serif">Bookings API [Container: Python, Flask, gunicorn]</text><rect x="790" y="118" width="430" height="470" rx="12" fill="none" stroke="currentColor" stroke-opacity=".55" stroke-width="1.5" stroke-dasharray="8 6"/><text x="804" y="576" font-size="13" font-weight="800" fill="currentColor" paint-order="stroke" stroke="var(--bg)" stroke-width="6" stroke-linejoin="round" font-family="Figtree, system-ui, sans-serif">bookings-worker [Container: Python, pika]</text><rect x="80" y="156" width="300" height="96" rx="10" fill="#85BBF0"/><g fill="#0b2540" text-anchor="middle" font-family="Figtree, system-ui, sans-serif"><text x="230" y="181" font-size="16" font-weight="800">REST controller</text><text x="230" y="199" font-size="12" font-weight="400" font-style="italic">[Component: api.py, Flask blueprint]</text><text x="230" y="222" font-size="13" font-weight="400">Parses and validates JSON,</text><text x="230" y="240" font-size="13" font-weight="400">maps errors (common/http.py)</text></g><rect x="80" y="300" width="300" height="100" rx="10" fill="#85BBF0"/><g fill="#0b2540" text-anchor="middle" font-family="Figtree, system-ui, sans-serif"><text x="230" y="327" font-size="16" font-weight="800">BookingService</text><text x="230" y="345" font-size="12" font-weight="400" font-style="italic">[Component: service.py]</text><text x="230" y="368" font-size="13" font-weight="400">Overlap rule, cancel rules,</text><text x="230" y="386" font-size="13" font-weight="400">apartment-exists check</text></g><rect x="80" y="450" width="300" height="96" rx="10" fill="#85BBF0"/><g fill="#0b2540" text-anchor="middle" font-family="Figtree, system-ui, sans-serif"><text x="230" y="475" font-size="16" font-weight="800">BookingRepo</text><text x="230" y="493" font-size="12" font-weight="400" font-style="italic">[Component: repos.py]</text><text x="230" y="516" font-size="13" font-weight="400">Bookings table, outbox writes,</text><text x="230" y="534" font-size="13" font-weight="400">apartments replica</text></g><rect x="440" y="300" width="280" height="100" rx="10" fill="#85BBF0"/><g fill="#0b2540" text-anchor="middle" font-family="Figtree, system-ui, sans-serif"><text x="580" y="327" font-size="16" font-weight="800">HttpApartments</text><text x="580" y="345" font-size="12" font-weight="400" font-style="italic">[Component: apartments_client.py]</text><text x="580" y="368" font-size="13" font-weight="400">Fetches an apartment the</text><text x="580" y="386" font-size="13" font-weight="400">replica doesn&#x27;t know yet</text></g><rect x="810" y="300" width="195" height="104" rx="10" fill="#85BBF0"/><g fill="#0b2540" text-anchor="middle" font-family="Figtree, system-ui, sans-serif"><text x="908" y="329" font-size="16" font-weight="800">Outbox relay</text><text x="908" y="347" font-size="12" font-weight="400" font-style="italic">[Component: common/relay.py]</text><text x="908" y="370" font-size="13" font-weight="400">Polls every 0.5 s,</text><text x="908" y="388" font-size="13" font-weight="400">publishes with confirms</text></g><rect x="1020" y="300" width="185" height="104" rx="10" fill="#85BBF0"/><g fill="#0b2540" text-anchor="middle" font-family="Figtree, system-ui, sans-serif"><text x="1112" y="329" font-size="16" font-weight="800">Event consumer</text><text x="1112" y="347" font-size="12" font-weight="400" font-style="italic">[Component: consumer.py]</text><text x="1112" y="370" font-size="13" font-weight="400">Skips seen ids and</text><text x="1112" y="388" font-size="13" font-weight="400">older versions</text></g><path d="M230 84 V154" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#c3a)"/><g fill="currentColor" text-anchor="start" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" font-family="Figtree, system-ui, sans-serif"><text x="242" y="112" font-size="12.5" font-weight="600">Forwards /api/bookings*</text><text x="242" y="127" font-size="12.5" font-weight="400" font-style="italic">[HTTP]</text></g><path d="M230 254 V298" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#c3a)"/><g fill="currentColor" text-anchor="start" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" font-family="Figtree, system-ui, sans-serif"><text x="242" y="281" font-size="12.5" font-weight="600">Calls</text></g><path d="M230 402 V448" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#c3a)"/><g fill="currentColor" text-anchor="start" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" font-family="Figtree, system-ui, sans-serif"><text x="242" y="430" font-size="12.5" font-weight="600">Check + write in one locked transaction</text></g><path d="M382 350 H438" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#c3a)"/><g fill="currentColor" text-anchor="middle" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" font-family="Figtree, system-ui, sans-serif"><text x="410" y="288" font-size="12.5" font-weight="600">If replica misses</text></g><rect x="440" y="620" width="280" height="80" rx="10" fill="#8A8F98"/><g fill="#fff" text-anchor="middle" font-family="Figtree, system-ui, sans-serif"><text x="580" y="646" font-size="16" font-weight="800">Apartments API</text><text x="580" y="664" font-size="12" font-weight="400" font-style="italic">[Container: Flask]</text><text x="580" y="687" font-size="13" font-weight="400">Owns apartments</text></g><path d="M580 402 V618" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#c3a)"/><g fill="currentColor" text-anchor="start" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" font-family="Figtree, system-ui, sans-serif"><text x="592" y="500" font-size="12.5" font-weight="600">GET /api/apartments/{id}</text><text x="592" y="515" font-size="12.5" font-weight="400" font-style="italic">[JSON/HTTP, 3 s timeout]</text></g><path d="M722 660 H742 V206 H382" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#c3a)"/><g fill="currentColor" text-anchor="middle" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" font-family="Figtree, system-ui, sans-serif"><text x="560" y="198" font-size="12.5" font-weight="600">Delete check: active bookings? [JSON/HTTP]</text></g><path d="M130 632a100.0 12 0 0 0 200 0v72a100.0 12 0 0 1 -200 0z" fill="#438DD5"/><ellipse cx="230.0" cy="632" rx="100.0" ry="12" fill="#438DD5" stroke="#fff" stroke-opacity=".45" stroke-width="1.5"/><g fill="#fff" text-anchor="middle" font-family="Figtree, system-ui, sans-serif"><text x="230" y="659" font-size="16" font-weight="800">bookings.db</text><text x="230" y="677" font-size="12" font-weight="400" font-style="italic">[Container: SQLite]</text><text x="230" y="700" font-size="13" font-weight="400">bookings, outbox, replica</text></g><path d="M230 548 V618" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#c3a)" marker-start="url(#c3a)"/><g fill="currentColor" text-anchor="start" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" font-family="Figtree, system-ui, sans-serif"><text x="242" y="604" font-size="12.5" font-weight="400" font-style="italic">[SQL]</text></g><rect x="860" y="620" width="290" height="80" rx="10" fill="#438DD5"/><g fill="#fff" text-anchor="middle" font-family="Figtree, system-ui, sans-serif"><text x="1005" y="646" font-size="16" font-weight="800">RabbitMQ</text><text x="1005" y="664" font-size="12" font-weight="400" font-style="italic">[Container]</text><text x="1005" y="687" font-size="13" font-weight="400">exchanges: bookings, apartments</text></g><path d="M905 406 V618" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#c3a)"/><g fill="currentColor" text-anchor="start" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" font-family="Figtree, system-ui, sans-serif"><text x="917" y="470" font-size="12.5" font-weight="600">Publishes booking.*</text><text x="917" y="485" font-size="12.5" font-weight="400" font-style="italic">[AMQP, confirms]</text></g><path d="M1110 618 V406" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#c3a)"/><g fill="currentColor" text-anchor="start" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" font-family="Figtree, system-ui, sans-serif"><text x="1122" y="520" font-size="12.5" font-weight="600">Delivers</text><text x="1122" y="535" font-size="12.5" font-weight="600">apartment.*</text></g><path d="M830 590 V748 H230 V718" fill="none" stroke="currentColor" stroke-width="1.6" marker-end="url(#c3a)" marker-start="url(#c3a)"/><g fill="currentColor" text-anchor="middle" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round" font-family="Figtree, system-ui, sans-serif"><text x="530" y="768" font-size="12.5" font-weight="600">Worker: outbox out, replica in [SQL, same file]</text></g></svg></div>
+<figcaption>The overlap check and the insert run in one locked transaction, so a double booking can’t happen. Apartments is built the same way, with <code>app.py</code>, <code>service.py</code>, <code>repo.py</code>, <code>bookings_client.py</code> and a worker.</figcaption>
+</figure>
+</div>
+</section>
+
+<section class="band alt" id="review">
+<div class="wrap">
+<h2>The eight answers</h2>
+<p>Each card has the professor’s question, what I found, the evidence in the code, and what it means.</p>
+<div class="pts">
+
+<article class="pt" id="p1">
+<header><h3>1. Service boundaries</h3><span class="v g">Good</span><span class="q">What does each service do? Is any responsibility duplicated or split awkwardly?</span></header>
+<div>
+<p><b>Apartments</b> adds, edits and deletes apartments, and answers “which apartments are free on these dates?”. <b>Bookings</b> creates, changes and cancels bookings, and blocks overlapping stays. The split follows the two main things in the domain.</p>
+<p>Two parts are split less cleanly:</p>
+<ul>
+<li><b>The overlap check exists twice.</b> Bookings uses it to reject a double booking. Apartments uses the same SQL condition to find free apartments.</li>
+<li><b>Bookings holds some shared things:</b> the API spec for both services and the only health check you can reach from outside.</li>
+</ul>
+</div>
+<div class="side">
+<h4>Evidence</h4>
+<p>Free-apartment search: <a href="https://github.com/laurelcrelia/apartment_booking/blob/042af12c80a9c69aceab8295aeb1f6bc38fb6379/apartments_service/repo.py#L112-L122">apartments_service/repo.py:112</a><br>
+Overlap check: <a href="https://github.com/laurelcrelia/apartment_booking/blob/042af12c80a9c69aceab8295aeb1f6bc38fb6379/bookings_service/repos.py#L81-L88">bookings_service/repos.py:81</a><br>
+Spec: <a href="https://github.com/laurelcrelia/apartment_booking/blob/042af12c80a9c69aceab8295aeb1f6bc38fb6379/bookings_service/openapi.yaml">bookings_service/openapi.yaml</a><br>
+Health route: <a href="https://github.com/laurelcrelia/apartment_booking/blob/042af12c80a9c69aceab8295aeb1f6bc38fb6379/nginx/default.conf#L43-L48">nginx/default.conf:43</a></p>
+<h4>What it means</h4>
+<p>If the booking rule changes (say, one free day between guests), both copies must change. Otherwise search shows apartments that can’t be booked. The health check says “ok” even when Apartments is down.</p>
+</div>
+</article>
+
+<article class="pt" id="p2">
+<header><h3>2. Communication</h3><span class="v m">Mixed</span><span class="q">How do services communicate? What happens if a request times out or another service is unavailable?</span></header>
+<div>
+<p>There are three channels:</p>
+<ul>
+<li><b>Browser or CLI → NGINX → service</b>, over HTTP.</li>
+<li><b>Direct HTTP between the services, used only twice:</b> Apartments asks Bookings before deleting an apartment, and Bookings asks Apartments about an apartment it doesn’t know yet.</li>
+<li><b>Events through RabbitMQ</b>, to keep each service’s copy up to date.</li>
+</ul>
+<p><b>Timeouts:</b> a direct call gives up after 3 seconds, and any failure becomes a <code>503 service_unavailable</code>, with no retry. NGINX gives up after 5 seconds if it can’t connect. If a service connects and then answers slowly, NGINX waits up to its default 60 seconds.</p>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>If this is down</th><th>Still works</th><th>Fails</th></tr></thead>
+<tbody>
+<tr><td>Apartments</td><td>Bookings for known apartments</td><td>All apartment requests (503)</td></tr>
+<tr><td>Bookings</td><td>List, edit and search apartments</td><td>Booking requests and apartment deletes (503)</td></tr>
+<tr><td>RabbitMQ or a worker</td><td>Both APIs</td><td>Copies fall behind, then catch up</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="side">
+<h4>Evidence</h4>
+<p>Timeout and 503: <a href="https://github.com/laurelcrelia/apartment_booking/blob/042af12c80a9c69aceab8295aeb1f6bc38fb6379/common/client.py#L20-L54">common/client.py:20</a><br>
+Delete check: <a href="https://github.com/laurelcrelia/apartment_booking/blob/042af12c80a9c69aceab8295aeb1f6bc38fb6379/apartments_service/service.py#L65-L75">apartments_service/service.py:65</a><br>
+Unknown-apartment lookup: <a href="https://github.com/laurelcrelia/apartment_booking/blob/042af12c80a9c69aceab8295aeb1f6bc38fb6379/bookings_service/service.py#L80-L95">bookings_service/service.py:80</a><br>
+NGINX: <a href="https://github.com/laurelcrelia/apartment_booking/blob/042af12c80a9c69aceab8295aeb1f6bc38fb6379/nginx/default.conf#L24">nginx/default.conf:24</a><br>
+Pages load both services: <a href="https://github.com/laurelcrelia/apartment_booking/blob/042af12c80a9c69aceab8295aeb1f6bc38fb6379/frontend/static/pages/apartments.js#L3">apartments.js:3</a>, <a href="https://github.com/laurelcrelia/apartment_booking/blob/042af12c80a9c69aceab8295aeb1f6bc38fb6379/frontend/static/pages/bookings.js#L13">bookings.js:13</a></p>
+<h4>What it means</h4>
+<p>The backend copes well with an outage. The web pages don’t: every page loads data from both services at once (<code>Promise.all</code>), so if either one is down, <b>every page</b> shows an error.</p>
+</div>
+</article>
+
+<article class="pt" id="p3">
+<header><h3>3. Data ownership</h3><span class="v s">Strong</span><span class="q">Which service owns each piece of data? Does one service access another service’s database directly?</span></header>
+<div>
+<p>Apartments owns <code>apartments.db</code>, and Bookings owns <code>bookings.db</code>. <b>While the app runs, no service reads or writes the other’s database.</b> What a service needs from the other arrives as events and is kept in a read-only copy. Each copied row has a version number, so a late event can’t overwrite newer data. Booking events leave out the guest’s name, because Apartments doesn’t need it.</p>
+<p><b>One exception:</b> the one-off import script in the Bookings folder writes straight into <code>apartments.db</code>. It runs offline, not while the app is serving requests.</p>
+</div>
+<div class="side">
+<h4>Evidence</h4>
+<p>Apartments tables: <a href="https://github.com/laurelcrelia/apartment_booking/blob/042af12c80a9c69aceab8295aeb1f6bc38fb6379/apartments_service/repo.py#L16-L40">apartments_service/repo.py:16</a><br>
+Bookings tables: <a href="https://github.com/laurelcrelia/apartment_booking/blob/042af12c80a9c69aceab8295aeb1f6bc38fb6379/bookings_service/repos.py#L21-L51">bookings_service/repos.py:21</a><br>
+Import script: <a href="https://github.com/laurelcrelia/apartment_booking/blob/042af12c80a9c69aceab8295aeb1f6bc38fb6379/bookings_service/migrate.py#L16">migrate.py:16</a>, <a href="https://github.com/laurelcrelia/apartment_booking/blob/042af12c80a9c69aceab8295aeb1f6bc38fb6379/bookings_service/migrate.py#L44">:44</a></p>
+<h4>What it means</h4>
+<p>A service can’t damage the other’s data, and either one can be stopped alone. The copies can be a moment behind: a new booking may still show its apartment as free in search. A double booking is still impossible, because Bookings checks its own table.</p>
+</div>
+</article>
+
+<article class="pt" id="p4">
+<header><h3>4. API contracts</h3><span class="v s">Strong</span><span class="q">Are endpoints, request and response formats, and errors clear and consistent?</span></header>
+<div>
+<ul>
+<li><b>One spec:</b> a single OpenAPI file covers both services, and a test checks that every route is in it.</li>
+<li><b>One style:</b> <code>201</code> with a <code>Location</code> header on create, <code>PATCH</code> for changes, and cancel as <code>PATCH {"status":"cancelled"}</code>.</li>
+<li><b>One error format:</b> <code>{"error":{"code","message"}}</code> everywhere, even for NGINX’s 503. Unknown fields and wrong types get a <code>400</code>.</li>
+</ul>
+<p>Two small things: an empty <code>PATCH {}</code> on a booking still sends a “booking changed” event (on an apartment it does nothing), and the URLs have no version (<code>/api/…</code>, not <code>/api/v1/…</code>).</p>
+</div>
+<div class="side">
+<h4>Evidence</h4>
+<p>Spec tests: <a href="https://github.com/laurelcrelia/apartment_booking/blob/042af12c80a9c69aceab8295aeb1f6bc38fb6379/tests/test_web.py#L20-L40">tests/test_web.py:20</a><br>
+Error format: <a href="https://github.com/laurelcrelia/apartment_booking/blob/042af12c80a9c69aceab8295aeb1f6bc38fb6379/common/http.py#L1-L60">common/http.py</a><br>
+Empty PATCH: <a href="https://github.com/laurelcrelia/apartment_booking/blob/042af12c80a9c69aceab8295aeb1f6bc38fb6379/bookings_service/service.py#L66">bookings_service/service.py:66</a> vs <a href="https://github.com/laurelcrelia/apartment_booking/blob/042af12c80a9c69aceab8295aeb1f6bc38fb6379/apartments_service/repo.py#L126">apartments_service/repo.py:126</a></p>
+<h4>What it means</h4>
+<p>The pages, the CLI and the tests all deal with one format. The two small things are harmless today.</p>
+</div>
+</article>
+
+<article class="pt" id="p5">
+<header><h3>5. Independence</h3><span class="v m">Mixed</span><span class="q">Can a service be built, tested and deployed without changing the others? What dependencies make this difficult?</span></header>
+<div>
+<p><b>While running, yes:</b> CI stops each service and checks that the other keeps working. <b>For building and deploying, no:</b></p>
+<ul>
+<li>One Docker image contains both services, and all four Python containers use it.</li>
+<li>Both services use the shared <code>common/</code> folder (database, events, errors).</li>
+<li>Events have no version number, so a change to their format needs both services updated together.</li>
+<li>Bookings waits for Apartments to start, and Apartments won’t start without the Bookings URL.</li>
+<li>One test suite and one CI pipeline cover everything.</li>
+</ul>
+</div>
+<div class="side">
+<h4>Evidence</h4>
+<p>One image: <a href="https://github.com/laurelcrelia/apartment_booking/blob/042af12c80a9c69aceab8295aeb1f6bc38fb6379/Dockerfile#L20-L24">Dockerfile:20</a>, <a href="https://github.com/laurelcrelia/apartment_booking/blob/042af12c80a9c69aceab8295aeb1f6bc38fb6379/compose.yaml#L30">compose.yaml:30</a><br>
+Start order: <a href="https://github.com/laurelcrelia/apartment_booking/blob/042af12c80a9c69aceab8295aeb1f6bc38fb6379/compose.yaml#L126-L128">compose.yaml:126</a>, <a href="https://github.com/laurelcrelia/apartment_booking/blob/042af12c80a9c69aceab8295aeb1f6bc38fb6379/apartments_service/app.py#L42">apartments_service/app.py:42</a><br>
+Event format: <a href="https://github.com/laurelcrelia/apartment_booking/blob/042af12c80a9c69aceab8295aeb1f6bc38fb6379/common/events.py#L31-L34">common/events.py:31</a></p>
+<h4>What it means</h4>
+<p>Changing one service means rebuilding and redeploying both. That’s fine for a course project. To deploy them separately, they’d need one image per service and versioned events.</p>
+</div>
+</article>
+
+<article class="pt" id="p6">
+<header><h3>6. Testing</h3><span class="v g">Good</span><span class="q">Which interactions between services are tested? What important failure case is missing?</span></header>
+<div>
+<p>There are 228 tests, and CI fails if coverage drops under 90%. Tested between the services:</p>
+<ul>
+<li>direct calls and their errors (not found, conflict, service unreachable);</li>
+<li>a full flow through the gateway: add, book, delete refused, search, cancel, delete;</li>
+<li>each service down: the other keeps working, and the right calls return 503;</li>
+<li>events arriving twice or late change nothing;</li>
+<li>in CI, the real Docker stack with services and workers stopped and started again.</li>
+</ul>
+<p><b>Missing: a slow service.</b> Every outage test uses a service that is fully off, which fails immediately. No test covers a service that accepts the call and then hangs. RabbitMQ going down isn’t tested either.</p>
+</div>
+<div class="side">
+<h4>Evidence</h4>
+<p>Service tests: <a href="https://github.com/laurelcrelia/apartment_booking/blob/042af12c80a9c69aceab8295aeb1f6bc38fb6379/tests/test_split_services.py#L67-L171">tests/test_split_services.py:67</a><br>
+Event tests: <a href="https://github.com/laurelcrelia/apartment_booking/blob/042af12c80a9c69aceab8295aeb1f6bc38fb6379/tests/test_events.py#L94-L160">tests/test_events.py:94</a><br>
+Docker checks: <a href="https://github.com/laurelcrelia/apartment_booking/blob/042af12c80a9c69aceab8295aeb1f6bc38fb6379/.github/workflows/ci.yml#L142-L203">.github/workflows/ci.yml:142</a><br>
+“Down” means a closed port: <a href="https://github.com/laurelcrelia/apartment_booking/blob/042af12c80a9c69aceab8295aeb1f6bc38fb6379/tests/test_split_services.py#L138">test_split_services.py:138</a></p>
+<h4>What it means</h4>
+<p>In real systems, slow services cause more trouble than dead ones: waiting requests block the server’s threads (each service has 2 processes × 4 threads). Nobody knows how this system behaves when that happens.</p>
+</div>
+</article>
+
+<article class="pt" id="p7">
+<header><h3>7. Observability</h3><span class="v w">Weak</span><span class="q">If a request fails across several services, can you trace where and why it failed?</span></header>
+<div>
+<p><b>Not easily.</b> There are access logs, worker logs (like “applied booking.created for booking 12”) and health checks. But:</p>
+<ul>
+<li><b>No request ID</b> ties the log lines of one request together across services.</li>
+<li><b>Failed calls between services aren’t logged.</b> The client turns the error into a 503 and throws away the cause.</li>
+<li>There are no metrics or tracing tools.</li>
+</ul>
+<p><b>Example:</b> deleting an apartment fails with a 503. The Apartments log shows only <code>DELETE /api/apartments/3 503</code>. You can’t tell whether Bookings was down, slow or crashing.</p>
+</div>
+<div class="side">
+<h4>Evidence</h4>
+<p>Cause dropped, nothing logged: <a href="https://github.com/laurelcrelia/apartment_booking/blob/042af12c80a9c69aceab8295aeb1f6bc38fb6379/common/client.py#L37-L54">common/client.py:37</a><br>
+No request ID in NGINX: <a href="https://github.com/laurelcrelia/apartment_booking/blob/042af12c80a9c69aceab8295aeb1f6bc38fb6379/nginx/default.conf#L21-L28">nginx/default.conf:21</a><br>
+Event fields: <a href="https://github.com/laurelcrelia/apartment_booking/blob/042af12c80a9c69aceab8295aeb1f6bc38fb6379/common/events.py#L31-L34">common/events.py:31</a></p>
+<h4>What it means</h4>
+<p>The system is built to fail softly, so its failures are quiet. To find out why a request failed, you have to compare timestamps across several logs and guess.</p>
+</div>
+</article>
+
+<article class="pt" id="p8">
+<header><h3>8. Improvement</h3><span class="v p">Proposal</span><span class="q">What is one specific change you would recommend, and what problem would it solve?</span></header>
+<div>
+<p><b>Add a request ID that follows each request everywhere, and log every failed call with it.</b></p>
+<ul>
+<li>NGINX creates an ID (<code>$request_id</code>), writes it in its log and sends it on as the <code>X-Request-ID</code> header.</li>
+<li>Both services put it in their log lines and send it on when they call each other.</li>
+<li>The shared HTTP client logs each failure with the ID and the real cause: timeout, refused, or the other service’s error.</li>
+<li>Events carry the ID too, and the workers log it.</li>
+</ul>
+</div>
+<div class="side">
+<h4>What it solves</h4>
+<p>It fixes point 7. One search finds every log line of a failed request across NGINX, both services and the workers. It’s about 30 lines in <code>nginx/default.conf</code> and <code>common/</code>, with no new tools.</p>
+<h4>Second choice</h4>
+<p>It fixes point 2. Use <code>Promise.allSettled</code> in the pages, so each page still shows the part that works when one service is down.</p>
+</div>
+</article>
+
+</div>
+</div>
+</section>
+
+<section class="band" id="other">
+<div class="wrap">
+<h2>Other findings</h2>
+<div class="two">
+<div>
+<h3>Small problems not covered above</h3>
+<ul>
+<li><b>Delete race.</b> A booking made between the delete check and the delete ends up pointing to a removed apartment. The authors know about this and accepted it (<a href="https://github.com/laurelcrelia/apartment_booking/blob/042af12c80a9c69aceab8295aeb1f6bc38fb6379/apartments_service/service.py#L65-L75">service.py:65</a>).</li>
+<li><b>The Bookings worker doesn’t check event fields.</b> An apartment event with a missing field would crash it again and again, because the same message keeps coming back. The Apartments worker does check (<a href="https://github.com/laurelcrelia/apartment_booking/blob/042af12c80a9c69aceab8295aeb1f6bc38fb6379/bookings_service/consumer.py#L24-L52">bookings</a> vs <a href="https://github.com/laurelcrelia/apartment_booking/blob/042af12c80a9c69aceab8295aeb1f6bc38fb6379/apartments_service/consumer.py#L43">apartments</a>).</li>
+<li><b>Tables that only grow.</b> Old event IDs and sent events are never deleted.</li>
+<li><b>Leftovers.</b> An error message mentions the old name <code>web:8000</code>, and the gateway plan describes a health route that NGINX doesn’t have.</li>
+</ul>
+</div>
+<div>
+<h3>Done well</h3>
+<ul>
+<li>Each change and its event are saved together, and RabbitMQ confirms every message, so no event gets lost.</li>
+<li>Workers safely ignore duplicate and out-of-date events.</li>
+<li>Failure behaviour was planned, written down and tested on the real Docker stack.</li>
+<li>Good basics: containers don’t run as root, only one port is open, and there are no secrets in the repository.</li>
+<li>The same CI runs on GitHub and GitLab, on Python 3.9 to 3.13.</li>
+</ul>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band alt" id="words">
+<div class="wrap">
+<h2>Words used on this page</h2>
+<dl>
+<dt>Container</dt><dd>A program that runs on its own, here in Docker. Six of them make up this system.</dd>
+<dt>Gateway</dt><dd>The single entry point (NGINX). It sends each request to the right service.</dd>
+<dt>Event</dt><dd>A short message saying something changed, like “booking 7 cancelled”, sent through RabbitMQ.</dd>
+<dt>Outbox</dt><dd>A table where a service saves each event together with the change. A worker sends it out later, so a change can never lose its event.</dd>
+<dt>Copy (replica)</dt><dd>A service’s read-only copy of the other service’s data, kept current by events.</dd>
+<dt>503</dt><dd>The HTTP status for “a service this request needs isn’t available right now”.</dd>
+</dl>
+</div>
+</section>
+
+<section class="band" id="run">
+<div class="wrap">
+<h2>Run it yourself</h2>
+<div class="two">
+<pre><code>git clone https://github.com/laurelcrelia/apartment_booking.git
+cd apartment_booking
+printf 'RABBITMQ_PASSWORD=%s\n' "$(openssl rand -hex 24)" &gt; .env
+docker compose up -d --build --wait
+# open http://localhost:8000</code></pre>
+<div>
+<p>To see the UI problem from point 2: run <code>docker compose stop bookings</code>, then reload <code>http://localhost:8000</code>. The page shows an error, but <code>http://localhost:8000/api/apartments</code> still works.</p>
+<p>Run the tests with <code>docker compose --profile test run --rm --build tests</code>.</p>
+</div>
+</div>
+</div>
+</section>
+
+<footer class="band"><div class="wrap">A read-only review of a classmate’s repository for the course’s cross-validation exercise, at commit <code>042af12</code>.</div></footer>
+
+</body>
+</html>

@@ -1,6 +1,6 @@
 # Code review: service boundaries, communication, data and independence
 
-Our evaluation of this project against questions 1, 2, 3 and 5 of the course's code review slides (checkpoint 6). It builds on a review of our repository by another team, made at commit `042af12`. Each section says how the code answers the question now, what we changed because of the review, and what we left as it is.
+Our evaluation of this project against questions 1, 2, 3 and 5 of the course's code review slides (checkpoint 6). It builds on [the Dimora team's review of our repository](apartment-booking-review.html), made at commit `042af12`; in exchange we wrote [a review of theirs](dimora-review.html). Each section says how the code answers the question now, what we changed because of the review, and what we left as it is.
 
 | Requirement | Where |
 |---|---|
