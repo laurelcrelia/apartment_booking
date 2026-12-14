@@ -20,3 +20,4 @@ scripts/
 .coverage
 htmlcov/
 README.md
+performance/
