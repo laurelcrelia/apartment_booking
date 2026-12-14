@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import logging
 
-from common.events import BOOKING_CANCELLED, BOOKING_CHANGED, BOOKING_CREATED, decode
+from common.events import BOOKING_CANCELLED, BOOKING_CHANGED, BOOKING_CREATED, decode, require_fields
 
 from .repo import ApartmentRepo
 
@@ -40,9 +40,7 @@ def on_message(repo: ApartmentRepo, body: bytes) -> None:
     try:
         event = decode(body)
         if event["type"] in BOOKING_EVENTS:
-            missing = [f for f in FIELDS if f not in event["data"]]
-            if missing:
-                raise ValueError(f"booking event data has no {', '.join(missing)}")
+            require_fields(event, FIELDS)
     except ValueError as e:
         # Redelivering would fail the same way forever: log it and drop it.
         log.warning("dropping malformed event: %s", e)

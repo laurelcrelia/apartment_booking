@@ -166,6 +166,24 @@ class ConsumerTests(unittest.TestCase):
         self.assertIn("applied apartment.created for apartment 7", logs.output[0])
         self.assertIn("dropping malformed event", logs.output[1])
 
+    def test_event_without_a_needed_value_is_dropped(self):
+        # Raising would make the worker fail on the same message forever.
+        absent = apartment_event(APARTMENT_CREATED)
+        del absent["data"]["price"]
+        null = apartment_event(APARTMENT_UPDATED, version=2, name=None)
+        with self.assertLogs("bookings_service.consumer", logging.WARNING) as logs:
+            on_message(self.repo, encode(absent))
+            on_message(self.repo, encode(null))
+        self.assertIsNone(self.replica())
+        self.assertIn("apartment.created data has no price", logs.output[0])
+        self.assertIn("apartment.updated data has no name", logs.output[1])
+
+    def test_deleted_event_needs_only_id_and_version(self):
+        event = apartment_event(APARTMENT_DELETED, version=2)
+        event["data"] = {"id": 1, "version": 2}
+        on_message(self.repo, encode(event))
+        self.assertEqual(self.replica()["deleted"], 1)
+
 
 class ReplicaInBookingRulesTests(unittest.TestCase):
     """BookingService against an apartments service whose events arrive only when delivered."""

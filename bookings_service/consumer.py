@@ -11,12 +11,14 @@ from __future__ import annotations
 
 import logging
 
-from common.events import APARTMENT_CREATED, APARTMENT_DELETED, APARTMENT_UPDATED, decode
+from common.events import (APARTMENT_CREATED, APARTMENT_DELETED, APARTMENT_UPDATED, decode,
+                           require_fields)
 
 from .repos import BookingRepo
 
 QUEUE = "bookings.apartments"
 BINDING = "apartment.*"
+FIELDS = ("id", "name", "address", "rooms", "price", "version")  # a deleted event needs only id and version
 
 log = logging.getLogger("bookings_service.consumer")
 
@@ -43,6 +45,8 @@ def handle_event(repo: BookingRepo, event: dict) -> bool:
 def on_message(repo: BookingRepo, body: bytes) -> None:
     try:
         event = decode(body)
+        if event["type"] in (APARTMENT_CREATED, APARTMENT_UPDATED):
+            require_fields(event, FIELDS)
     except ValueError as e:
         # Redelivering would fail the same way forever: log it and drop it.
         log.warning("dropping malformed event: %s", e)
