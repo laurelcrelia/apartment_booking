@@ -27,6 +27,21 @@ Only `nginx`, the RabbitMQ UI and the Jaeger UI are published, on `127.0.0.1`, s
 - with `apartments` down, bookings (including creating them) still work;
 - with `bookings` down, apartments and availability search still work, but deleting an apartment answers `503`, since it needs the booking service's check.
 
+## Images
+
+Each service has its own Dockerfile and image, holding only its own code and the shared `common/` package, so one can be rebuilt and redeployed without the other, for example with `docker compose up -d --build bookings bookings-worker`. A service's API and its worker run from the same image with different commands.
+
+| Dockerfile | Image | Used by |
+|---|---|---|
+| `apartments_service/Dockerfile` | `apartment-booking-apartments` | `apartments`, `apartments-worker` |
+| `bookings_service/Dockerfile` | `apartment-booking-bookings` | `bookings`, `bookings-worker` |
+| `booking_cli/Dockerfile` | `apartment-booking-cli` | `cli` |
+| `tests/Dockerfile` | `apartment-booking-tests` | `tests` |
+
+They are all built from the repository root, because the services share `common/`. A change in `common/` means rebuilding both.
+
+The CLI's image is built the first time you use it, and `docker compose up --build` doesn't update it. After pulling a new version, run `docker compose build cli`.
+
 ## Data
 
 Each service has its own volume and SQLite database:
@@ -106,5 +121,5 @@ The services are configured through environment variables; `compose.yaml` sets t
 ## Building for a specific Python version
 
 ```sh
-docker build --build-arg PYTHON_VERSION=3.9 -t apartment-booking:py3.9 .
+docker build -f bookings_service/Dockerfile --build-arg PYTHON_VERSION=3.9 -t apartment-booking-bookings:py3.9 .
 ```

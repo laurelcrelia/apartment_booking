@@ -11,7 +11,7 @@ data.json
 *.db-wal
 *.db-shm
 documentation/
-Dockerfile
+**/Dockerfile
 .dockerignore
 compose.yaml
 nginx/

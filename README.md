@@ -179,4 +179,4 @@ scripts/             smoke test
 documentation/       plans, Docker and CI details
 ```
 
-Each service has the same shape: `app.py` (Flask app), `service.py` (rules), a repository on its SQLite database with the event outbox and the other service's replica, `consumer.py` (applies the other service's events) and `worker.py` (relay + consumer process).
+Each service has the same shape: its own `Dockerfile`, `app.py` (Flask app), `service.py` (rules), a repository on its SQLite database with the event outbox and the other service's replica, `consumer.py` (applies the other service's events) and `worker.py` (relay + consumer process).
