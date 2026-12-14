@@ -14,6 +14,7 @@ import pika
 from pika.exceptions import AMQPError
 
 from .events import encode
+from .tracing import SpanKind, current_context, span
 
 log = logging.getLogger(__name__)
 
@@ -35,11 +36,17 @@ class PikaPublisher:
         # Returns once the broker has confirmed the message. mandatory=True: if
         # no queue is bound yet, pika raises UnroutableError instead of the
         # broker silently dropping the message, so the outbox row stays pending.
-        self.channel.basic_publish(
-            self.exchange, event["type"], encode(event),
-            pika.BasicProperties(content_type="application/json", delivery_mode=2,
-                                 message_id=event["event_id"]),
-            mandatory=True)
+        # The span continues the trace of the request that made the event; the
+        # message headers carry the span on to the consumer.
+        with span(f"publish {event['type']}", SpanKind.PRODUCER, event.get("trace"),
+                  **{"messaging.system": "rabbitmq", "messaging.destination.name": self.exchange,
+                     "messaging.message.id": event["event_id"]}):
+            self.channel.basic_publish(
+                self.exchange, event["type"], encode(event),
+                pika.BasicProperties(content_type="application/json", delivery_mode=2,
+                                     message_id=event["event_id"],
+                                     headers=current_context() or None),
+                mandatory=True)
 
     def sleep(self, seconds: float) -> None:
         self.connection.sleep(seconds)  # keeps heartbeats going while idle
@@ -63,7 +70,10 @@ def consume(url: str, exchange: str, queue: str, binding: str, on_message, on_ti
         channel.basic_qos(prefetch_count=10)
 
         def callback(ch, method, properties, body):
-            on_message(body)
+            with span(f"process {method.routing_key}", SpanKind.CONSUMER, properties.headers,
+                      **{"messaging.system": "rabbitmq", "messaging.destination.name": exchange,
+                         "messaging.message.id": properties.message_id or ""}):
+                on_message(body)
             ch.basic_ack(method.delivery_tag)
 
         channel.basic_consume(queue, callback)

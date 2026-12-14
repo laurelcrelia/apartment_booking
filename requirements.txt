@@ -1,3 +1,10 @@
 Flask==3.1.3
 gunicorn==23.0.0
 pika==1.3.2
+# Tracing (common/tracing.py). 1.41 / 0.62 are the last releases supporting Python 3.9.
+opentelemetry-api==1.41.1
+opentelemetry-sdk==1.41.1
+opentelemetry-exporter-otlp-proto-http==1.41.1
+opentelemetry-instrumentation-dbapi==0.62b1
+opentelemetry-instrumentation-flask==0.62b1
+opentelemetry-instrumentation-urllib==0.62b1

@@ -24,6 +24,7 @@ Then open **<http://localhost:8000>**.
 | start the app | `docker compose up -d --build --wait` |
 | stop it (data is kept) | `docker compose down` |
 | see the logs | `docker compose logs -f` (Ctrl+C to stop following) |
+| follow a request across the services | open Jaeger at <http://localhost:16686> |
 | use the CLI | `docker compose run --rm cli apartment list` |
 | run the tests | `docker compose --profile test run --rm --build tests` |
 | delete all data | `docker compose down -v` |
@@ -66,12 +67,15 @@ A **frontend** and two **microservices** behind an **NGINX gateway**. Each servi
                          │           │
               apartments-worker   bookings-worker  outbox relay + event consumer
                          └─► RabbitMQ ◄─┘          events in both directions
+
+         all four ──► Jaeger                       traces (OTLP), UI on :16686
 ```
 
 - The **frontend** is plain HTML pages; their JavaScript loads and changes all data through the REST API.
 - The **apartments service** owns apartments. It answers availability search from its copy (replica) of the bookings, and asks the booking service over HTTP before deleting an apartment.
 - The **booking service** owns bookings. It checks that an apartment exists against its copy of the apartments, so booking keeps working while the apartments service is down.
 - Every change and its event are saved in one transaction (outbox); each service's worker publishes the events and applies the other service's events to its replica, which can lag a moment behind.
+- **Jaeger** shows each request as one trace across the services: the HTTP calls between them, and the events it caused, through the outbox and RabbitMQ to the other service's worker (`common/tracing.py`, OpenTelemetry).
 
 How it got here: [documentation/microservices-plan.md](documentation/microservices-plan.md) and [documentation/gateway-plan.md](documentation/gateway-plan.md).
 

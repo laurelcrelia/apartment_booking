@@ -26,9 +26,11 @@ def main() -> int:  # pragma: no cover - needs a broker; exercised by the Compos
     from common.health import beat
     from common.rabbitmq import consume, run_forever
     from common.relay import run_relay
+    from common.tracing import init_tracing
     from common.worker import run_tasks
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
+    init_tracing("apartments-worker")
     repo = ApartmentRepo(os.environ.get("APARTMENTS_DB", "apartments.db"))
     url = os.environ["RABBITMQ_URL"]
     run_tasks({

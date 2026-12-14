@@ -6,6 +6,8 @@ Every event is a JSON envelope:
 
 Each service publishes to its own topic exchange (APARTMENTS_EXCHANGE,
 BOOKINGS_EXCHANGE) with the type as routing key.
+An event made during a traced request also has "trace": that request's trace
+context ({"traceparent": ...}), so the event's handling joins its trace.
 Delivery is at least once, so consumers must skip event_ids they have already
 processed, and must not let an older version overwrite a newer one.
 """
@@ -14,6 +16,8 @@ from __future__ import annotations
 import json
 import uuid
 from datetime import datetime, timezone
+
+from .tracing import current_context
 
 APARTMENTS_EXCHANGE = "apartments"  # published by the apartments service
 BOOKINGS_EXCHANGE = "bookings"      # published by the booking service
@@ -30,8 +34,12 @@ BOOKING_CANCELLED = "booking.cancelled"
 
 
 def new_event(event_type: str, data: dict) -> dict:
-    return {"event_id": str(uuid.uuid4()), "type": event_type,
-            "occurred_at": datetime.now(timezone.utc).isoformat(), "data": data}
+    event = {"event_id": str(uuid.uuid4()), "type": event_type,
+             "occurred_at": datetime.now(timezone.utc).isoformat(), "data": data}
+    trace_context = current_context()
+    if trace_context:
+        event["trace"] = trace_context
+    return event
 
 
 def encode(event: dict) -> bytes:

@@ -167,6 +167,9 @@ jobs:
           done
           echo "booking $BID never reached the apartments service"; docker compose logs apartments-worker bookings-worker; exit 1
 
+      - name: Jaeger traces a booking across the services and RabbitMQ
+        run: python3 scripts/check_traces.py http://localhost:16686 bookings bookings-worker apartments-worker
+
       - name: Apartments service down gives 503, bookings keep working
         env:
           ID: ${{ steps.smoke.outputs.KEPT_APARTMENT_ID }}
