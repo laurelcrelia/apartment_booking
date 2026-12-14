@@ -11,3 +11,7 @@ data.json
 .coverage
 htmlcov/
 .venv/
+performance/results/*
+!performance/results/*_stats.csv
+.ipynb_checkpoints/
+!performance/results/*_resources.csv
