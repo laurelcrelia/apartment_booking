@@ -219,6 +219,63 @@ class StaticPageTests(BrowserTestCase):
         expect(self.page.locator("main b, main img")).to_have_count(0)
 
 
+class OneServiceDownTests(BrowserTestCase):
+    """Each page shows what it can while the other service is unavailable."""
+
+    def setUp(self):
+        super().setUp()
+        self.apt = self.add_apartment("Canal Loft", price=240)
+        self.add_booking(self.apt["id"], "2030-05-01", "2030-05-05", "Sarah Jenkins")
+
+    def take_down(self, service):
+        self.context.route(re.compile(rf"/api/{service}(/|\?|$)"), lambda route: route.fulfill(
+            status=503, json={"error": {"code": "service_unavailable",
+                                        "message": "The service is unavailable; try again later"}}))
+
+    def test_apartment_list_without_bookings(self):
+        self.take_down("bookings")
+        self.page.goto("/")
+        expect(self.page.get_by_role("status").first).to_contain_text("Bookings are unavailable right now")
+        row = self.page.get_by_role("row", name=re.compile("Canal Loft"))
+        expect(row).to_contain_text("€240")
+        expect(row).not_to_contain_text("active")  # unknown, not 0
+
+    def test_apartment_without_bookings_can_be_edited(self):
+        self.take_down("bookings")
+        self.page.goto(f"/apartments/{self.apt['id']}")
+        expect(self.page.get_by_role("heading", name="Bookings unavailable")).to_be_visible()
+        form = self.page.locator("#edit-form")
+        form.get_by_label("Name").fill("Canal Loft Deluxe")
+        form.get_by_role("button", name="Save changes").click()
+        expect(self.page.get_by_role("heading", name="Canal Loft Deluxe")).to_be_visible()
+
+    def test_booking_list_without_apartments(self):
+        self.take_down("apartments")
+        self.page.goto(f"/bookings?apartment_id={self.apt['id']}")
+        row = self.page.get_by_role("row", name=re.compile("Sarah Jenkins"))
+        expect(row).to_contain_text("details unavailable")
+        expect(row).to_contain_text("4 nights")
+        expect(self.page.get_by_label("Apartment", exact=True).first).to_have_value(str(self.apt["id"]))
+        expect(self.page.locator("#create-booking form")).to_be_hidden()
+        expect(self.page.locator("#no-apartments")).to_contain_text("unavailable right now")
+
+    def test_booking_without_apartments_can_be_changed(self):
+        self.take_down("apartments")
+        self.page.goto("/bookings/1")
+        form = self.page.locator("#change-form")
+        form.get_by_label("Check-out").fill("2030-05-07")
+        expect(form.locator("[data-total]")).to_have_text("–")
+        form.get_by_role("button", name="Save changes").click()
+        self.expect_toast("Booking changed")
+        changed = self.get_booking(1)
+        self.assertEqual((changed["apartment_id"], changed["check_out"]), (self.apt["id"], "2030-05-07"))
+
+    def test_the_pages_own_service_down_is_still_an_error(self):
+        self.take_down("bookings")
+        self.page.goto("/bookings")
+        expect(self.page.get_by_role("heading", name="This page can't be loaded right now")).to_be_visible()
+
+
 class BookingPagesTests(BrowserTestCase):
     def setUp(self):
         super().setUp()

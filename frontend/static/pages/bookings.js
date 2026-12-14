@@ -10,13 +10,18 @@ loadPage(async () => {
   if (filters.apartment_id) params.set("apartment_id", filters.apartment_id);
   if (filters.guest) params.set("guest", filters.guest);
   if (filters.include_cancelled) params.set("include_cancelled", "true");
-  const [apartments, bookings] = await Promise.all([api("/api/apartments"), api(`/api/bookings?${params}`)]);
+  const [apartments, bookings] = await Promise.all([
+    optional(api("/api/apartments")), api(`/api/bookings?${params}`)]);
+  if (!apartments) showOutage("Apartments are unavailable right now, so their names and prices are missing.");
 
   const filterForm = document.querySelector("form.filters");
   const select = filterForm.elements.apartment_id;
-  const all = el("option", "", `All apartments (${apartments.length})`);
+  const all = el("option", "", apartments ? `All apartments (${apartments.length})` : "All apartments");
   all.value = "";
-  select.replaceChildren(all, ...apartments.map((a) => {
+  // Without the list, keep an apartment that is already chosen as a filter.
+  const choices = apartments || (filters.apartment_id
+    ? [{ id: filters.apartment_id, name: `Apartment ${filters.apartment_id}` }] : []);
+  select.replaceChildren(all, ...choices.map((a) => {
     const option = el("option", "", a.name);
     option.value = a.id;
     option.selected = String(a.id) === filters.apartment_id;
@@ -28,17 +33,20 @@ loadPage(async () => {
 
   document.getElementById("booking-count").textContent = `${bookings.length} shown`;
   document.getElementById("booking-list").replaceChildren(bookingsTable(bookings, {
-    apartmentsById: new Map(apartments.map((a) => [a.id, a])),
+    apartmentsById: new Map((apartments || []).map((a) => [a.id, a])),
+    missingApartment: apartments ? "removed" : "details unavailable",
     emptyHint: "Try different filters, or create a booking.",
   }));
   document.getElementById("cancelled-hint").hidden = filters.include_cancelled;
 
   const create = document.querySelector("#create-booking form");
-  if (apartments.length) {
+  if (apartments && apartments.length) {
     fillApartmentSelect(create.elements.apartment_id, apartments, null);
   } else {
     create.hidden = true;
-    document.getElementById("no-apartments").hidden = false;
+    const reason = document.getElementById("no-apartments");
+    if (!apartments) reason.textContent = "New bookings need the list of apartments, which is unavailable right now.";
+    reason.hidden = false;
     document.getElementById("new-booking-link").hidden = true;
   }
 });

@@ -1,11 +1,13 @@
 // "/" - all apartments, availability search and the add form.
 loadPage(async () => {
-  const [apartments, activeBookings] = await Promise.all([api("/api/apartments"), api("/api/bookings")]);
+  const [apartments, activeBookings] = await Promise.all([api("/api/apartments"), optional(api("/api/bookings"))]);
+  if (!activeBookings) showOutage("Bookings are unavailable right now, so booking counts are missing.");
   const activeCounts = new Map();
-  for (const b of activeBookings) activeCounts.set(b.apartment_id, (activeCounts.get(b.apartment_id) || 0) + 1);
+  for (const b of activeBookings || []) activeCounts.set(b.apartment_id, (activeCounts.get(b.apartment_id) || 0) + 1);
 
   document.getElementById("apartment-count").textContent = plural(apartments.length, "apartment");
-  document.getElementById("active-count").textContent = plural(activeBookings.length, "active booking");
+  document.getElementById("active-count").textContent = activeBookings
+    ? plural(activeBookings.length, "active booking") : "Bookings unavailable";
   document.getElementById("apartment-total").textContent = `${apartments.length} total`;
 
   const list = document.getElementById("apartment-list");
@@ -33,7 +35,7 @@ loadPage(async () => {
                cell("", a.address || "–"),
                cell("num", String(a.rooms)),
                cell("num", euro(a.price)),
-               cell("", el("span", n ? "badge active" : "badge", `${n} active`)),
+               cell("", el("span", n ? "badge active" : "badge", activeBookings ? `${n} active` : "–")),
                cell("", link(`/apartments/${a.id}`, "row-link", "Details")));
     tbody.append(row);
   }

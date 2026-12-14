@@ -27,6 +27,8 @@ Only `nginx`, the RabbitMQ UI and the Jaeger UI are published, on `127.0.0.1`, s
 - with `apartments` down, bookings (including creating them) still work;
 - with `bookings` down, apartments and availability search still work, but deleting an apartment answers `503`, since it needs the booking service's check.
 
+The pages do the same: each one shows its own service's data, with a notice about what is missing from the other.
+
 ## Images
 
 Each service has its own Dockerfile and image, holding only its own code and the shared `common/` package, so one can be rebuilt and redeployed without the other, for example with `docker compose up -d --build bookings bookings-worker`. A service's API and its worker run from the same image with different commands.
