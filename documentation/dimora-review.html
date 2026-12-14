@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dimora Microservices Review</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+body { margin: 0; }
+/* Layout: one reading column; summary table first, then eight numbered sections in the review's order. Every problem carries its source lines. */
+:root {
+  --bg: #F7F6F2;
+  --surface: #ECEAE3;
+  --fg: #1B2333;
+  --muted: #4A5568;
+  --line: #D8D5CB;
+  --navy: #14213D;
+  --accent: #B5541A;
+  --link: #2F5FB8;
+  --good-bg: #D7EBDD; --good-fg: #1F5A33;
+  --part-bg: #F6D9C4; --part-fg: #7A3410;
+  --low-bg: #D9E3F5;  --low-fg: #1E3F7A;
+  --font-body: 'IBM Plex Sans', 'Segoe UI', Arial, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11192B; --surface: #1A2440; --fg: #E6EAF2; --muted: #A9B4C8; --line: #2C3757;
+    --navy: #E6EAF2; --accent: #F0A05A; --link: #8FB3F2;
+    --good-bg: #1E3A2A; --good-fg: #9ED3AE;
+    --part-bg: #45291A; --part-fg: #F5BE93;
+    --low-bg: #1F2E4F;  --low-fg: #A9C2EE;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11192B; --surface: #1A2440; --fg: #E6EAF2; --muted: #A9B4C8; --line: #2C3757;
+  --navy: #E6EAF2; --accent: #F0A05A; --link: #8FB3F2;
+  --good-bg: #1E3A2A; --good-fg: #9ED3AE;
+  --part-bg: #45291A; --part-fg: #F5BE93;
+  --low-bg: #1F2E4F;  --low-fg: #A9C2EE;
+  color-scheme: dark;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body);
+  font-size: 17px;
+  line-height: 1.6;
+}
+.wrap {
+  max-width: 920px;
+  margin: 0 auto;
+  padding-block: 48px 80px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 56px;
+}
+h1, h2, h3 { color: var(--navy); text-wrap: balance; margin: 0; line-height: 1.2; }
+h1 { font-size: clamp(2rem, 5vw, 2.8rem); font-weight: 700; }
+h2 { font-size: 1.6rem; font-weight: 700; }
+h3 { font-size: 1.1rem; font-weight: 600; }
+p { margin: 0; max-width: 68ch; }
+ul { margin: 0; padding-left: 1.2em; max-width: 68ch; }
+li + li { margin-top: 8px; }
+code { font-family: var(--font-mono); font-size: 0.86em; }
+a { color: var(--link); }
+a:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; border-radius: 2px; }
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.muted { color: var(--muted); }
+
+header { display: flex; flex-direction: column; gap: 14px; }
+header .lede { font-size: 1.15rem; color: var(--muted); }
+header .meta { font-family: var(--font-mono); font-size: 0.82rem; color: var(--muted); }
+
+section { display: flex; flex-direction: column; gap: 16px; }
+.section-head { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--line); padding-top: 24px; }
+.section-head .num { font-family: var(--font-mono); color: var(--accent); font-weight: 600; font-size: 0.9rem; }
+
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+td a.row-link { color: inherit; }
+
+.pill {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 2px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+  align-self: flex-start;
+}
+.pill.good { background: var(--good-bg); color: var(--good-fg); }
+.pill.part { background: var(--part-bg); color: var(--part-fg); }
+.pill.low  { background: var(--low-bg);  color: var(--low-fg); }
+
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.panel { background: var(--surface); border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+
+/* Source line under each problem */
+.src {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  margin-top: 2px;
+}
+.src a { color: var(--link); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+
+/* Architecture sketch */
+.arch { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; text-align: center; font-size: 0.92rem; }
+.arch .box { background: var(--surface); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+.arch .box b { display: block; color: var(--navy); }
+.arch .wide { grid-column: 1 / -1; }
+.arch .svc { outline: 2px solid var(--accent); outline-offset: -2px; }
+.arch .bus { align-self: center; }
+@media (max-width: 560px) {
+  .arch { grid-template-columns: 1fr; }
+}
+
+.finding { border-left: 4px solid var(--accent); padding-left: 16px; display: flex; flex-direction: column; gap: 8px; }
+.issues { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.issues li { display: flex; flex-direction: column; gap: 4px; margin: 0; }
+.issues .issue-title { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+
+ol.steps { margin: 0; padding-left: 1.4em; max-width: 68ch; display: flex; flex-direction: column; gap: 8px; }
+ol.steps li::marker { font-family: var(--font-mono); color: var(--accent); font-weight: 600; }
+
+.note { background: var(--surface); border-radius: 12px; padding: 14px 18px; font-size: 0.9rem; color: var(--muted); }
+
+footer { font-size: 0.85rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 20px; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">Code review</p>
+  <h1>Dimora microservices</h1>
+  <p class="lede">A review of checkpoint 08: two services, two databases and one event bus, covered in eight areas.</p>
+  <p class="meta">releases/checkpoint-08-microservices · commit b4f4622 · 7 December 2026</p>
+</header>
+
+<p class="note">Every problem below has a <b>Source</b> line. Each link opens the exact lines on GitHub at commit <code>b4f4622</code>, the commit reviewed. Paths start at <code>releases/checkpoint-08-microservices/</code> unless they begin with <code>.github/</code>.</p>
+
+<section aria-labelledby="summary">
+  <h2 id="summary">Summary</h2>
+  <div class="table-wrap">
+    <table>
+      <tr><th>Area</th><th>Verdict</th><th>In one line</th></tr>
+      <tr><td><a class="row-link" href="#s1">1 · Service boundaries</a></td><td><span class="pill good">Clear</span></td><td>2 business services, plus gateway, RabbitMQ and 2 databases</td></tr>
+      <tr><td><a class="row-link" href="#s2">2 · Communication</a></td><td><span class="pill good">Clean</span></td><td>HTTP through nginx; apartment events over RabbitMQ</td></tr>
+      <tr><td><a class="row-link" href="#s3">3 · Data ownership</a></td><td><span class="pill good">Clear</span></td><td>One database per service; one read-only copy kept by events</td></tr>
+      <tr><td><a class="row-link" href="#s4">4 · API contracts</a></td><td><span class="pill part">Partly</span></td><td>Events tested on both sides; HTTP API not checked</td></tr>
+      <tr><td><a class="row-link" href="#s5">5 · Independence</a></td><td><span class="pill part">Partly</span></td><td>Separate images and pipelines; shared code, no deploy step</td></tr>
+      <tr><td><a class="row-link" href="#s6">6 · Testing</a></td><td><span class="pill good">Strong</span></td><td>Unit, contract, system, end-to-end and stress tests</td></tr>
+      <tr><td><a class="row-link" href="#s7">7 · Observability</a></td><td><span class="pill part">Partly</span></td><td>Good signals; no request ID in logs, no metrics</td></tr>
+      <tr><td><a class="row-link" href="#s8">8 · Improvement</a></td><td><span class="pill low">6 steps</span></td><td>Fix bad-event handling and database connections first</td></tr>
+    </table>
+  </div>
+</section>
+
+<section id="s1" aria-labelledby="h1s">
+  <div class="section-head"><span class="num">1</span><h2 id="h1s">Service boundaries</h2></div>
+  <p>Six containers. Only the two outlined below hold business logic, and each has its own database.</p>
+  <div class="arch" role="img" aria-label="Browser and CLI go through the nginx gateway to the apartment and reservation services; RabbitMQ sits between the services; each service has its own PostgreSQL database.">
+    <div class="box wide"><b>Browser and CLI</b></div>
+    <div class="box wide"><b>gateway · nginx</b>serves the web client, routes <code>/api</code> by path</div>
+    <div class="box svc"><b>apartment-service</b>add, reprice, remove apartments</div>
+    <div class="box bus"><b>rabbitmq</b>events</div>
+    <div class="box svc"><b>reservation-service</b>bookings, availability</div>
+    <div class="box"><b>apartment-db</b>PostgreSQL</div>
+    <div></div>
+    <div class="box"><b>reservation-db</b>PostgreSQL</div>
+  </div>
+  <p class="muted">Also three tools you start by hand: the CLI, a SQLite importer and <code>republish</code>.</p>
+  <span class="src">Source: <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/compose.yaml#L55-L200">microservices/compose.yaml</a> · <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/Dockerfile#L29-L43">microservices/Dockerfile:29-43</a></span>
+</section>
+
+<section id="s2" aria-labelledby="h2s">
+  <div class="section-head"><span class="num">2</span><h2 id="h2s">Communication</h2></div>
+  <div class="two">
+    <div class="panel">
+      <h3>Clients → services: HTTP</h3>
+      <ul>
+        <li><code>/api/apartments</code> → apartment service</li>
+        <li><code>/api/bookings</code>, <code>/api/availability</code> → reservation service</li>
+        <li><code>X-Served-By</code> shows which service answered</li>
+      </ul>
+      <span class="src">Source: <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/gateway/nginx.conf#L58-L84">gateway/nginx.conf:58-84</a></span>
+    </div>
+    <div class="panel">
+      <h3>Service → service: events</h3>
+      <ul>
+        <li><code>apartment.added</code>, <code>.price_changed</code>, <code>.removed</code></li>
+        <li>Saved in the database first, then sent (outbox), so nothing is lost if RabbitMQ is down</li>
+        <li>Each event carries full state and a version, so duplicates do no harm</li>
+      </ul>
+      <span class="src">Source: <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/dimora/common/outbox.py#L55-L87">common/outbox.py:55-87</a> · <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/dimora/reservation/store.py#L321-L357">reservation/store.py:321-357</a></span>
+    </div>
+  </div>
+  <p>The services never call each other directly.</p>
+</section>
+
+<section id="s3" aria-labelledby="h3s">
+  <div class="section-head"><span class="num">3</span><h2 id="h3s">Data ownership</h2></div>
+  <div class="table-wrap">
+    <table>
+      <tr><th>Data</th><th>Owner</th><th>Stored in</th><th>Source</th></tr>
+      <tr><td>Apartments</td><td>apartment-service</td><td>apartment-db</td><td><span class="src"><a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/dimora/apartment/store.py#L22-L42">apartment/store.py:22-42</a></span></td></tr>
+      <tr><td>Bookings</td><td>reservation-service</td><td>reservation-db; a database rule blocks overlapping bookings</td><td><span class="src"><a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/dimora/reservation/store.py#L48-L67">reservation/store.py:48-67</a></span></td></tr>
+      <tr><td>Apartment copy</td><td>reservation-service, read-only</td><td>reservation-db; written only by events</td><td><span class="src"><a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/dimora/reservation/store.py#L35-L47">reservation/store.py:35-47</a></span></td></tr>
+    </table>
+  </div>
+  <div class="finding">
+    <span class="pill part">Trade-off</span>
+    <p>The copy lags by milliseconds. A booking made just as its apartment is removed is accepted, then cancelled automatically, and the guest is not told.</p>
+    <span class="src">Source: booking checked against the copy, <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/dimora/reservation/store.py#L210-L230">reservation/store.py:210-230</a> · bookings cancelled when the removal event arrives, <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/dimora/reservation/store.py#L343-L357">reservation/store.py:343-357</a></span>
+  </div>
+</section>
+
+<section id="s4" aria-labelledby="h4s">
+  <div class="section-head"><span class="num">4</span><h2 id="h4s">API contracts</h2></div>
+  <div class="two">
+    <div class="panel">
+      <span class="pill good">Events: strong</span>
+      <ul>
+        <li>One JSON example per event in <code>contracts/events/</code></li>
+        <li>Sender and receiver both test against it</li>
+        <li>Changes may only add fields; both teams approve</li>
+      </ul>
+      <span class="src">Source: <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/contracts/README.md">contracts/README.md</a> · <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/tests/contract/test_apartment_producer.py">test_apartment_producer.py</a> · <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/tests/contract/test_reservation_consumer.py">test_reservation_consumer.py</a></span>
+    </div>
+    <div class="panel">
+      <span class="pill part">HTTP API: weaker</span>
+      <ul>
+        <li>Same URLs as the original API, so clients didn’t change.</li>
+        <li>One OpenAPI file for both services, owned by the apartment service.
+          <span class="src">Source: <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/dimora/apartment/app.py#L85-L87">apartment/app.py:85-87</a> · <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/apartment_booking/web/api_docs.py#L14-L90">apartment_booking/web/api_docs.py</a></span></li>
+        <li>Tests check that it loads, not that responses match it.
+          <span class="src">Source: <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/tests/unit/test_apartment_service.py#L110">test_apartment_service.py:110</a></span></li>
+        <li>No version in the URL; consistency headers not documented.
+          <span class="src">Source: <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/gateway/nginx.conf#L69">gateway/nginx.conf:69</a> · no <code>X-Wait-For</code> or <code>X-Consistency</code> in <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/apartment_booking/web/api_docs.py">api_docs.py</a></span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="s5" aria-labelledby="h5s">
+  <div class="section-head"><span class="num">5</span><h2 id="h5s">Independence</h2></div>
+  <p><b>Built independently: yes. Deployed independently: not yet.</b></p>
+  <div class="two">
+    <div class="panel">
+      <h3>Works</h3>
+      <ul>
+        <li>One image and one CI pipeline per service</li>
+        <li>Separate databases</li>
+        <li>Code owners per team</li>
+      </ul>
+      <span class="src">Source: <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/Dockerfile#L29-L37">Dockerfile:29-37</a> · <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/.github/workflows/checkpoint-08-service.yml">.github/workflows/checkpoint-08-service.yml</a> · <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/.github/CODEOWNERS#L20-L43">.github/CODEOWNERS</a></span>
+    </div>
+    <div class="panel">
+      <h3>Holds it back</h3>
+      <ul>
+        <li>Shared code is built into both images and triggers both pipelines.
+          <span class="src">Source: <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/Dockerfile#L24-L27">Dockerfile:24-27</a> · <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/.github/workflows/checkpoint-08-apartment.yml#L10-L16">checkpoint-08-apartment.yml:10-16</a> · <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/.github/workflows/checkpoint-08-reservation.yml#L10-L16">checkpoint-08-reservation.yml:10-16</a></span></li>
+        <li>Images tagged <code>:local</code>, never pushed; the pipeline stops at <code>docker build</code>.
+          <span class="src">Source: <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/compose.yaml#L95">compose.yaml:95</a>, <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/compose.yaml#L123">:123</a> · <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/.github/workflows/checkpoint-08-service.yml#L68-L73">checkpoint-08-service.yml:68-73</a></span></li>
+        <li>No database migrations; tables are created only if missing.
+          <span class="src">Source: <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/dimora/apartment/store.py#L22-L42">apartment/store.py:22-42</a> · <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/dimora/common/postgres.py#L42-L47">common/postgres.py:42-47</a></span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="s6" aria-labelledby="h6s">
+  <div class="section-head"><span class="num">6</span><h2 id="h6s">Testing</h2></div>
+  <div class="table-wrap">
+    <table>
+      <tr><th>Level</th><th>What it proves</th><th>Runs</th><th>Source</th></tr>
+      <tr><td>Unit · 37</td><td>HTTP behaviour, outbox, graceful shutdown, CLI</td><td>Every PR</td><td><span class="src"><a href="https://github.com/SebastianoDruda/apartment-booking-cli/tree/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/tests/unit">tests/unit/</a></span></td></tr>
+      <tr><td>Contract · 5</td><td>Both services match the event examples</td><td>Every PR</td><td><span class="src"><a href="https://github.com/SebastianoDruda/apartment-booking-cli/tree/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/tests/contract">tests/contract/</a></span></td></tr>
+      <tr><td>System</td><td>Full stack: RabbitMQ down, service restarts, cascade</td><td>Every PR</td><td><span class="src"><a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/tests/system/stack_smoke.py">stack_smoke.py</a></span></td></tr>
+      <tr><td>End-to-end</td><td>Guest and host journeys in a browser</td><td>Every PR</td><td><span class="src"><a href="https://github.com/SebastianoDruda/apartment-booking-cli/tree/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/website-studio/e2e">website-studio/e2e/</a></span></td></tr>
+      <tr><td>Stress</td><td>48 clients with failures: no errors, no double bookings</td><td>On demand</td><td><span class="src"><a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/tests/system/stack_stress.py">stack_stress.py</a></span></td></tr>
+    </table>
+  </div>
+  <div class="finding">
+    <span class="pill part">Gap</span>
+    <p>Unit tests use fake databases, so the booking SQL is only tested by the slow system test.</p>
+    <span class="src">Source: <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/tests/unit/test_reservation_service.py#L8">test_reservation_service.py:8</a> · <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/tests/unit/test_apartment_service.py#L10">test_apartment_service.py:10</a></span>
+  </div>
+</section>
+
+<section id="s7" aria-labelledby="h7s">
+  <div class="section-head"><span class="num">7</span><h2 id="h7s">Observability</h2></div>
+  <div class="two">
+    <div class="panel">
+      <h3>Available</h3>
+      <ul>
+        <li><code>X-Served-By</code> header, gateway and service logs</li>
+        <li><code>/health</code> with outbox backlog</li>
+        <li>RabbitMQ dashboard: queue depth, dead letters</li>
+      </ul>
+      <span class="src">Source: <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/gateway/nginx.conf#L35-L37">nginx.conf:35-37</a>, <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/gateway/nginx.conf#L80-L81">:80-81</a> · <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/dimora/common/http.py#L53-L62">common/http.py:53-62</a> · <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/dimora/apartment/app.py#L54-L57">apartment/app.py:54-57</a></span>
+    </div>
+    <div class="panel">
+      <h3>Missing</h3>
+      <ul>
+        <li>Request ID created by nginx but never logged.
+          <span class="src">Source: <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/gateway/nginx.conf#L75">nginx.conf:75</a> · <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/dimora/common/http.py#L57-L60">common/http.py:57-60</a></span></li>
+        <li>No metrics or alerts.
+          <span class="src">Source: <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/requirements.txt">requirements.txt</a>, no metrics library</span></li>
+        <li>Health checks ignore RabbitMQ.
+          <span class="src">Source: <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/dimora/reservation/app.py#L32-L35">reservation/app.py:32-35</a> · <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/dimora/apartment/app.py#L59-L62">apartment/app.py:59-62</a></span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="s8" aria-labelledby="h8s">
+  <div class="section-head"><span class="num">8</span><h2 id="h8s">Improvement</h2></div>
+
+  <h3>Top findings</h3>
+  <div class="finding">
+    <span class="pill part">Medium</span>
+    <h3>One bad event blocks every later event</h3>
+    <p>The event check confirms fields exist, not that their values are valid. A bad value is rejected by the database, put back on the queue and retried forever, so the apartment copy stops updating.</p>
+    <span class="src">Source: presence-only check, <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/dimora/common/events.py#L98-L107">common/events.py:98-107</a> · only <code>InvalidEvent</code> goes to the dead-letter queue, <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/dimora/common/messaging.py#L151-L160">common/messaging.py:151-160</a></span>
+  </div>
+  <div class="finding">
+    <span class="pill part">Medium</span>
+    <h3>A new database connection for every query</h3>
+    <p>No connection pool. A booking for a misspelled apartment holds a worker for 5 seconds; 16 at once can freeze a service.</p>
+    <span class="src">Source: new connection each time, <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/dimora/common/postgres.py#L14-L22">common/postgres.py:14-22</a> · 5-second wait, <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/dimora/reservation/store.py#L123-L134">reservation/store.py:123-134</a>, <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/dimora/reservation/store.py#L210">:210</a> · 16 threads, <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/dimora/common/config.py#L45-L53">common/config.py:45-53</a></span>
+  </div>
+
+  <h3>Smaller issues</h3>
+  <ul class="issues">
+    <li>
+      <span class="issue-title"><span class="pill low">Low</span> Request ID never logged</span>
+      <span class="src">Source: <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/gateway/nginx.conf#L75">nginx.conf:75</a> · <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/dimora/common/http.py#L57-L60">common/http.py:57-60</a></span>
+    </li>
+    <li>
+      <span class="issue-title"><span class="pill low">Low</span> Health checks miss RabbitMQ and the event consumer</span>
+      <span class="src">Source: <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/dimora/reservation/app.py#L32-L35">reservation/app.py:32-35</a> · <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/dimora/reservation/__main__.py#L35-L39">reservation/__main__.py:35-39</a></span>
+    </li>
+    <li>
+      <span class="issue-title"><span class="pill low">Low</span> Each copy of the apartment service publishes every event (harmless, wasteful)</span>
+      <span class="src">Source: <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/dimora/apartment/__main__.py#L21-L22">apartment/__main__.py:21-22</a> · no lock in <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/dimora/common/outbox.py#L55-L66">common/outbox.py:55-66</a></span>
+    </li>
+    <li>
+      <span class="issue-title"><span class="pill low">Low</span> Prices stored as floats, which can round badly</span>
+      <span class="src">Source: <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/dimora/apartment/store.py#L29">apartment/store.py:29</a> · <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/dimora/reservation/store.py#L41">reservation/store.py:41</a>, <a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/dimora/reservation/store.py#L56">:56</a></span>
+    </li>
+  </ul>
+
+  <h3>Next steps, in order</h3>
+  <ol class="steps">
+    <li>Validate event values; send events the database rejects to the dead-letter queue.</li>
+    <li>Add a database connection pool.</li>
+    <li>Log the request ID everywhere; add metrics and alerts.</li>
+    <li>Make health checks cover RabbitMQ.</li>
+    <li>Push versioned images and add a deploy step per service, with migrations.</li>
+    <li>Test the database code against a real PostgreSQL.</li>
+  </ol>
+</section>
+
+<footer>
+  Test counts come from reading the code; the tests were not run for this review. Known and documented by design: no authentication, no TLS, default passwords for local use (<a href="https://github.com/SebastianoDruda/apartment-booking-cli/blob/b4f462278f931a1cc7eb227008a9ce8da9f2e1af/releases/checkpoint-08-microservices/microservices/README.md#limits">microservices/README.md, Limits</a>).
+</footer>
+
+</div>
+</body>
+</html>

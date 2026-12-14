@@ -30,12 +30,19 @@ docker-test:
     matrix:
       - PYTHON_VERSION: ["3.9", "3.10", "3.11", "3.12", "3.13"]
   script:
-    - docker build --target test --build-arg PYTHON_VERSION=$PYTHON_VERSION -t ci-test:$CI_JOB_ID .
+    - docker build -f tests/Dockerfile --build-arg PYTHON_VERSION=$PYTHON_VERSION -t ci-test:$CI_JOB_ID .
     - docker run --rm ci-test:$CI_JOB_ID
-    - docker build --build-arg PYTHON_VERSION=$PYTHON_VERSION -t ci-app:$CI_JOB_ID .
-    - docker run --rm --entrypoint python ci-app:$CI_JOB_ID booking.py --help
+    # One image per service, each without the other service's code, and one for the CLI.
+    - docker build -f apartments_service/Dockerfile --build-arg PYTHON_VERSION=$PYTHON_VERSION -t ci-apartments:$CI_JOB_ID .
+    - docker build -f bookings_service/Dockerfile --build-arg PYTHON_VERSION=$PYTHON_VERSION -t ci-bookings:$CI_JOB_ID .
+    - docker build -f booking_cli/Dockerfile --build-arg PYTHON_VERSION=$PYTHON_VERSION -t ci-cli:$CI_JOB_ID .
+    - docker run --rm ci-apartments:$CI_JOB_ID python -c "import apartments_service.app, apartments_service.worker"
+    - docker run --rm ci-bookings:$CI_JOB_ID python -c "import bookings_service.app, bookings_service.worker"
+    - docker run --rm ci-apartments:$CI_JOB_ID test ! -e bookings_service
+    - docker run --rm ci-bookings:$CI_JOB_ID test ! -e apartments_service
+    - docker run --rm ci-cli:$CI_JOB_ID --help
   after_script:
-    - docker image rm -f ci-test:$CI_JOB_ID ci-app:$CI_JOB_ID
+    - docker image rm -f ci-test:$CI_JOB_ID ci-apartments:$CI_JOB_ID ci-bookings:$CI_JOB_ID ci-cli:$CI_JOB_ID
 
 coverage:
   stage: test
@@ -110,8 +117,20 @@ compose-e2e:
     # Apartments service down: 503 for apartments, bookings still work from the replica.
     - docker compose stop apartments
     - test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:$APP_PORT/api/apartments)" = 503
+    - test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:$APP_PORT/api/health)" = 503
+    - curl -fsS http://localhost:$APP_PORT/api/bookings/health
     - "curl -fsS -X POST -H 'Content-Type: application/json' -d \"{\\\"apartment_id\\\": $ID, \\\"check_in\\\": \\\"2099-12-10\\\", \\\"check_out\\\": \\\"2099-12-11\\\"}\" http://localhost:$APP_PORT/api/bookings"
     - docker compose start apartments
+    - docker compose up -d --wait
+    # A service that hangs (accepts connections but never answers) gives 503 within seconds.
+    - docker compose pause apartments
+    - test "$(curl -s --max-time 15 -o body.json -w '%{http_code}' http://localhost:$APP_PORT/api/apartments)" = 503
+    - grep -q '"service_unavailable"' body.json
+    - curl -fsS --max-time 5 http://localhost:$APP_PORT/api/bookings > /dev/null
+    - docker compose unpause apartments
+    # Its health checks failed while paused, and "up --wait" gives up on an unhealthy
+    # container at once; a restart makes it start over.
+    - docker compose restart apartments
     - docker compose up -d --wait
     # Gateway routes by path: only the gateway is published, and with the booking service down only
     # its parts fail (bookings, and deletes, which need the active-bookings check).

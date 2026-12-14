@@ -3,8 +3,10 @@ from support import ApiTestCase
 
 class MetaTests(ApiTestCase):
     def test_health(self):
-        r = self.get("/api/health")
-        self.assertEqual((r.status, r.json), (200, {"status": "ok"}))
+        for path in ("/api/health", "/api/apartments/health", "/api/bookings/health"):
+            with self.subTest(path=path):
+                r = self.get(path)
+                self.assertEqual((r.status, r.json), (200, {"status": "ok"}))
 
     def test_openapi_spec_is_served(self):
         r = self.get("/api/openapi.yaml")

@@ -77,6 +77,8 @@ A **frontend** and two **microservices** behind an **NGINX gateway**. Each servi
 - Every change and its event are saved in one transaction (outbox); each service's worker publishes the events and applies the other service's events to its replica, which can lag a moment behind.
 - **Jaeger** shows each request as one trace across the services: the HTTP calls between them, and the events it caused, through the outbox and RabbitMQ to the other service's worker (`common/tracing.py`, OpenTelemetry).
 
+How it measures up against the course's code review questions: [documentation/code-review.md](documentation/code-review.md).
+
 How it got here: [documentation/microservices-plan.md](documentation/microservices-plan.md) and [documentation/gateway-plan.md](documentation/gateway-plan.md).
 
 ## REST API
@@ -94,7 +96,8 @@ Base URL: `http://localhost:8000/api`. The full specification, with schemas, exa
 | POST | `/bookings` | Create a booking | 201 + `Location` |
 | GET | `/bookings/{id}` | Show a booking | 200 |
 | PATCH | `/bookings/{id}` | Change a booking, or cancel it with `{"status": "cancelled"}` | 200 |
-| GET | `/health` | Health check | 200 |
+| GET | `/health` | Health check of the whole app: `503` if either service is down | 200 |
+| GET | `/apartments/health`, `/bookings/health` | Health check of one service | 200 |
 
 Errors share one shape, e.g. `{"error": {"code": "conflict", "message": "Apartment 1 is already booked from 2026-11-01 to 2026-11-05 (booking 1)"}}`:
 
@@ -158,7 +161,7 @@ python3 -m devstack            # the app on http://localhost:8000; Ctrl+C to sto
 | browser tests (Playwright, Python 3.10+) | `pip install -r requirements-e2e.txt`, `python3 -m playwright install chromium` once, then `python3 -m unittest discover -s e2e -v` (`HEADED=1` to watch) |
 | smoke test of a running app | `python3 scripts/smoke_test.py http://localhost:8000` |
 
-To import data from the old JSON version: `python3 -m bookings_service.migrate data.json`.
+To import data from the old JSON version, each service imports its own part: `python3 -m apartments_service.migrate data.json`, then `python3 -m bookings_service.migrate data.json`.
 
 CI runs all of these on GitHub Actions and GitLab, plus end-to-end checks against the Docker Compose stack: see [documentation/ci.md](documentation/ci.md).
 
@@ -179,4 +182,4 @@ scripts/             smoke test
 documentation/       plans, Docker and CI details
 ```
 
-Each service has the same shape: `app.py` (Flask app), `service.py` (rules), a repository on its SQLite database with the event outbox and the other service's replica, `consumer.py` (applies the other service's events) and `worker.py` (relay + consumer process).
+Each service has the same shape: its own `Dockerfile`, `app.py` (Flask app), `service.py` (rules), a repository on its SQLite database with the event outbox and the other service's replica, `consumer.py` (applies the other service's events) and `worker.py` (relay + consumer process).

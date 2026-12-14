@@ -18,7 +18,7 @@ The [README](../README.md#quick-start) has the commands for everyday use. This p
 
 Only `nginx`, the RabbitMQ UI and the Jaeger UI are published, on `127.0.0.1`, so they can't be reached from other machines.
 
-**Health checks.** Each worker runs two tasks, an outbox relay and an event consumer, and counts as healthy only while both are connected to RabbitMQ and working: each task writes a heartbeat file, and the health check (`python -m common.health`) fails if either is older than 30 seconds. If a task stops for good, the worker exits and Docker restarts it.
+**Health checks.** `/api/health` answers for the whole app: `503` if either service is down. Docker checks each service by its own `/api/apartments/health` or `/api/bookings/health`, so an outage of one doesn't mark the other unhealthy. Each worker runs two tasks, an outbox relay and an event consumer, and counts as healthy only while both are connected to RabbitMQ and working: each task writes a heartbeat file, and the health check (`python -m common.health`) fails if either is older than 30 seconds. If a task stops for good, the worker exits and Docker restarts it.
 
 **Tracing.** The services and workers send their spans to `jaeger` (OTLP over HTTP, port 4318 inside the Compose network). In the Jaeger UI, pick a service such as `bookings` and open a trace: creating a booking shows the `POST /api/bookings` request with each SQL statement it ran, the apartment lookup it made in `apartments` (if any), and later the `bookings-worker` publishing the event and the `apartments-worker` processing it. The event carries the request's trace context through the outbox and RabbitMQ to do that. SQL spans show the statement but not its parameters; statements outside a request or event, like the relay polling its outbox, are not recorded. Nothing waits for Jaeger: if it is down, spans are dropped and the app works as before.
 
@@ -26,6 +26,25 @@ Only `nginx`, the RabbitMQ UI and the Jaeger UI are published, on `127.0.0.1`, s
 
 - with `apartments` down, bookings (including creating them) still work;
 - with `bookings` down, apartments and availability search still work, but deleting an apartment answers `503`, since it needs the booking service's check.
+
+A service that hangs counts as down too: `nginx` waits at most 10 seconds for an answer, and the services wait 3 seconds for each other.
+
+The pages do the same: each one shows its own service's data, with a notice about what is missing from the other.
+
+## Images
+
+Each service has its own Dockerfile and image, holding only its own code and the shared `common/` package, so one can be rebuilt and redeployed without the other, for example with `docker compose up -d --build --no-deps bookings bookings-worker`. A service's API and its worker run from the same image with different commands.
+
+| Dockerfile | Image | Used by |
+|---|---|---|
+| `apartments_service/Dockerfile` | `apartment-booking-apartments` | `apartments`, `apartments-worker` |
+| `bookings_service/Dockerfile` | `apartment-booking-bookings` | `bookings`, `bookings-worker` |
+| `booking_cli/Dockerfile` | `apartment-booking-cli` | `cli` |
+| `tests/Dockerfile` | `apartment-booking-tests` | `tests` |
+
+They are all built from the repository root, because the services share `common/`. A change in `common/` means rebuilding both.
+
+The CLI's image is built the first time you use it, and `docker compose up --build` doesn't update it. After pulling a new version, run `docker compose build cli`.
 
 ## Data
 
@@ -66,12 +85,14 @@ Data is kept across upgrades. Apartments and bookings that existed before their 
 
 **From a version with the built-in `booking`/`booking` RabbitMQ login:** either keep that password (`RABBITMQ_PASSWORD=booking` in `.env`) or change it as described under [Secrets](#secrets).
 
-**From the JSON version** (everything in `/data/data.json`): start the new version once so both volumes exist, then copy the data in, keeping all IDs:
+**From the JSON version** (everything in `/data/data.json`): start the new version once so both volumes exist, then let each service copy its own part in, keeping all IDs:
 
 ```sh
 docker compose up -d --build --wait
-docker compose run --rm --no-deps -v apartments-data:/apartments --entrypoint python bookings \
-  -m bookings_service.migrate /data/data.json --apartments-db /apartments/apartments.db
+docker compose run --rm --no-deps -v booking-data:/old:ro --entrypoint python apartments \
+  -m apartments_service.migrate /old/data.json
+docker compose run --rm --no-deps --entrypoint python bookings \
+  -m bookings_service.migrate /data/data.json
 ```
 
 **From the first SQLite version** (`apartments.db` still in `booking-data`): move it to the apartments service's volume:
@@ -104,5 +125,5 @@ The services are configured through environment variables; `compose.yaml` sets t
 ## Building for a specific Python version
 
 ```sh
-docker build --build-arg PYTHON_VERSION=3.9 -t apartment-booking:py3.9 .
+docker build -f bookings_service/Dockerfile --build-arg PYTHON_VERSION=3.9 -t apartment-booking-bookings:py3.9 .
 ```

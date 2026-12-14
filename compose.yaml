@@ -41,10 +41,10 @@ services:
 
   # Apartments service: /api/apartments, reached through nginx; own database.
   apartments:
-    build: .
-    image: apartment-booking
-    command: ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "2", "--threads", "4",
-              "--access-logfile", "-", "apartments_service.app:create_app()"]
+    build:
+      context: .
+      dockerfile: apartments_service/Dockerfile
+    image: apartment-booking-apartments
     environment:
       <<: *tracing
       BOOKINGS_URL: http://bookings:8000  # delete check: asks for active bookings
@@ -53,7 +53,7 @@ services:
       - apartments-data:/data
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/apartments/health')"]
       interval: 10s
       timeout: 3s
       retries: 3
@@ -62,8 +62,10 @@ services:
   # Apartments worker: publishes apartment events (outbox relay) and keeps the
   # apartments service's bookings replica up to date from booking events.
   apartments-worker:
-    build: .
-    image: apartment-booking
+    build:
+      context: .
+      dockerfile: apartments_service/Dockerfile
+    image: apartment-booking-apartments
     command: ["python", "-m", "apartments_service.worker"]
     environment:
       <<: *tracing
@@ -87,8 +89,10 @@ services:
   # Booking worker: publishes booking events (outbox relay) and keeps the
   # booking side's apartments replica up to date from apartment events.
   bookings-worker:
-    build: .
-    image: apartment-booking
+    build:
+      context: .
+      dockerfile: bookings_service/Dockerfile
+    image: apartment-booking-bookings
     command: ["python", "-m", "bookings_service.worker"]
     environment:
       <<: *tracing
@@ -134,8 +138,10 @@ services:
   # Booking service (/api/bookings); calls the apartments service over HTTP.
   # Internal only: reached through nginx.
   bookings:
-    build: .
-    image: apartment-booking
+    build:
+      context: .
+      dockerfile: bookings_service/Dockerfile
+    image: apartment-booking-bookings
     environment:
       <<: *tracing
       APARTMENTS_URL: http://apartments:8000
@@ -147,7 +153,7 @@ services:
         condition: service_healthy
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/bookings/health')"]
       interval: 10s
       timeout: 3s
       retries: 3
@@ -156,10 +162,10 @@ services:
   # Command-line interface, a client of the public API through the gateway:
   #   docker compose run --rm cli apartment list
   cli:
-    build: .
-    image: apartment-booking
-    entrypoint: ["python", "booking.py"]
-    command: ["--help"]
+    build:
+      context: .
+      dockerfile: booking_cli/Dockerfile
+    image: apartment-booking-cli
     environment:
       API_URL: http://nginx:8000
     depends_on:
@@ -170,8 +176,8 @@ services:
   tests:
     build:
       context: .
-      target: test
-    image: apartment-booking:test
+      dockerfile: tests/Dockerfile
+    image: apartment-booking-tests
     profiles: ["test"]
 
 volumes:

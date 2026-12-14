@@ -130,6 +130,24 @@ async function api(path) {
   return data;
 }
 
+// For data a page can do without: resolves to null if its service is down, so the
+// page still shows the rest. Other errors, like 404, are thrown as usual.
+async function optional(request) {
+  try {
+    return await request;
+  } catch (err) {
+    if (err instanceof ApiError && (err.status === 0 || err.status >= 500)) return null;
+    throw err;
+  }
+}
+
+// Say at the top of the page which part is missing because a service is down.
+function showOutage(message) {
+  const notice = el("p", "notice info", message);
+  notice.setAttribute("role", "status");
+  document.querySelector("main").prepend(notice);
+}
+
 // The number at the end of the page's path, e.g. 3 for /apartments/3.
 const pathId = () => Number(window.location.pathname.split("/").pop());
 
@@ -190,8 +208,9 @@ function cell(className, ...children) {
 }
 
 // A table of bookings. With apartmentsById it has an apartment column; otherwise
-// every booking belongs to `apartment`.
-function bookingsTable(bookings, { apartmentsById = null, apartment = null, emptyHint }) {
+// every booking belongs to `apartment`. missingApartment says why a booking's
+// apartment may not be in apartmentsById.
+function bookingsTable(bookings, { apartmentsById = null, apartment = null, missingApartment = "removed", emptyHint }) {
   if (bookings.length === 0) {
     const empty = el("div", "empty-state");
     empty.append(el("h3", "", "No bookings."), el("p", "", emptyHint));
@@ -216,7 +235,7 @@ function bookingsTable(bookings, { apartmentsById = null, apartment = null, empt
       const who = el("div", "with-avatar");
       const info = el("div");
       info.append(apt ? link(`/apartments/${apt.id}`, "primary", apt.name) : el("span", "primary", `Apartment ${b.apartment_id}`),
-                  el("span", "secondary", apt ? plural(apt.rooms, "room") : "removed"));
+                  el("span", "secondary", apt ? plural(apt.rooms, "room") : missingApartment));
       const avatar = el("span", "avatar", initials(apt ? apt.name : ""));
       avatar.setAttribute("aria-hidden", "true");
       who.append(avatar, info);

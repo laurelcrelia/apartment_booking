@@ -8,10 +8,12 @@ from contextlib import closing, redirect_stderr, redirect_stdout
 from io import StringIO
 from unittest import mock
 
-from bookings_service.migrate import MigrationError, main, migrate
-from bookings_service.repos import BookingRepo
+from apartments_service import migrate as apartments_migrate
 from apartments_service.repo import ApartmentRepo
+from bookings_service import migrate as bookings_migrate
+from bookings_service.repos import BookingRepo
 from common.errors import OverlapError
+from common.migrate import MigrationError
 from tests.helpers import Services
 from common.db import Database
 
@@ -218,8 +220,12 @@ class MigrationTests(TempDirTestCase):
             json.dump(self.STATE if state is None else state, f)
         return path
 
+    def migrate_both(self, path) -> tuple[int, int]:
+        return (apartments_migrate.migrate(path, self.apartments_db),
+                bookings_migrate.migrate(path, self.bookings_db))
+
     def test_keeps_ids_and_continues_numbering(self):
-        self.assertEqual(migrate(self.write_json(), self.apartments_db, self.bookings_db), (2, 2))
+        self.assertEqual(self.migrate_both(self.write_json()), (2, 2))
         svc = Services(self.apartments_db, self.bookings_db)
         self.assertEqual(svc.get_apartment(2)["name"], "Loft")
         self.assertEqual(svc.get_apartment(3)["price"], 75.5)
@@ -232,39 +238,46 @@ class MigrationTests(TempDirTestCase):
 
     def test_deleted_ids_stay_unused(self):
         state = {**self.STATE, "apartments": {}, "bookings": {}}
-        migrate(self.write_json(state), self.apartments_db, self.bookings_db)
+        self.migrate_both(self.write_json(state))
         svc = Services(self.apartments_db, self.bookings_db)
         self.assertEqual(svc.add_apartment("New", "x")["id"], 4)
 
+    def test_each_service_writes_only_its_own_database(self):
+        path = self.write_json()
+        apartments_migrate.migrate(path, self.apartments_db)
+        self.assertFalse(os.path.exists(self.bookings_db))
+        bookings_migrate.migrate(path, self.bookings_db)
+        self.assertEqual(len(ApartmentRepo(self.apartments_db).list()), 2)
+        with BookingRepo(self.bookings_db).reading() as table:
+            self.assertEqual(len(table.list(include_cancelled=True)), 2)
+
     def test_refuses_non_empty_databases(self):
         path = self.write_json()
-        migrate(path, self.apartments_db, self.bookings_db)
+        self.migrate_both(path)
         with self.assertRaisesRegex(MigrationError, "already contains apartments"):
-            migrate(path, self.apartments_db, self.bookings_db)
-        fresh_apartments = os.path.join(self.dir, "fresh.db")
+            apartments_migrate.migrate(path, self.apartments_db)
         with self.assertRaisesRegex(MigrationError, "already contains bookings"):
-            migrate(path, fresh_apartments, self.bookings_db)
-        # Nothing was written to the fresh database before the check failed.
-        self.assertEqual(ApartmentRepo(fresh_apartments).list(), [])
+            bookings_migrate.migrate(path, self.bookings_db)
 
-    def run_main(self, *argv):
+    def run_main(self, module, *argv):
         out, err = StringIO(), StringIO()
         with redirect_stdout(out), redirect_stderr(err):
-            code = main(list(argv))
+            code = module.main(list(argv))
         return code, out.getvalue(), err.getvalue()
 
     def test_command_line(self):
-        code, out, _ = self.run_main(self.write_json(), "--apartments-db", self.apartments_db,
-                                     "--bookings-db", self.bookings_db)
-        self.assertEqual(code, 0)
-        self.assertIn("Migrated 2 apartments", out)
-        code, _, err = self.run_main(self.write_json(), "--apartments-db", self.apartments_db,
-                                     "--bookings-db", self.bookings_db)
-        self.assertEqual(code, 1)
-        self.assertIn("already contains", err)
-        code, _, err = self.run_main(os.path.join(self.dir, "missing.json"))
-        self.assertEqual(code, 1)
-        self.assertIn("Error", err)
+        for module, db, what in [(apartments_migrate, self.apartments_db, "apartments"),
+                                 (bookings_migrate, self.bookings_db, "bookings")]:
+            with self.subTest(what=what):
+                code, out, _ = self.run_main(module, self.write_json(), "--db", db)
+                self.assertEqual(code, 0)
+                self.assertIn(f"Migrated 2 {what}", out)
+                code, _, err = self.run_main(module, self.write_json(), "--db", db)
+                self.assertEqual(code, 1)
+                self.assertIn("already contains", err)
+                code, _, err = self.run_main(module, os.path.join(self.dir, "missing.json"), "--db", db)
+                self.assertEqual(code, 1)
+                self.assertIn("Error", err)
 
 
 if __name__ == "__main__":

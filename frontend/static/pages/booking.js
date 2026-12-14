@@ -1,8 +1,9 @@
 // "/bookings/{id}" - one booking: change or cancel it while it's active.
 loadPage(async () => {
   const id = pathId();
-  const [booking, apartments] = await Promise.all([api(`/api/bookings/${id}`), api("/api/apartments")]);
-  const apt = apartments.find((a) => a.id === booking.apartment_id) || null;
+  const [booking, apartments] = await Promise.all([api(`/api/bookings/${id}`), optional(api("/api/apartments"))]);
+  if (!apartments) showOutage("Apartments are unavailable right now. You can still change the dates and guest, or cancel.");
+  const apt = (apartments || []).find((a) => a.id === booking.apartment_id) || null;
   const nights = bookingNights(booking);
   const dates = `${niceDate(booking.check_in)} → ${niceDate(booking.check_out)}`;
 
@@ -43,7 +44,13 @@ loadPage(async () => {
   document.getElementById("cancelled-view").remove();
   const change = document.getElementById("change-form");
   change.dataset.api = `/api/bookings/${booking.id}`;
-  fillApartmentSelect(change.elements.apartment_id, apartments, booking.apartment_id);
+  if (apartments) {
+    fillApartmentSelect(change.elements.apartment_id, apartments, booking.apartment_id);
+  } else {  // only the booking's own apartment to choose, without a price
+    const option = el("option", "", `Apartment ${booking.apartment_id}`);
+    option.value = booking.apartment_id;
+    change.elements.apartment_id.replaceChildren(option);
+  }
   setField(change, "guest", booking.guest);
   setField(change, "check_in", booking.check_in);
   setField(change, "check_out", booking.check_out);

@@ -81,7 +81,7 @@ class CrudTests(ApartmentsServiceTestCase):
         self.assertError(self.client.get("/api/bookings"), 404, "not_found")
 
     def test_health_and_json_http_errors(self):
-        self.assertEqual(self.client.get("/api/health").json, {"status": "ok"})
+        self.assertEqual(self.client.get("/api/apartments/health").json, {"status": "ok"})
         self.assertError(self.client.put("/api/apartments"), 405, "method_not_allowed")
 
 

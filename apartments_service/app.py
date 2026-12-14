@@ -92,6 +92,7 @@ def delete_apartment(apartment_id: int):
     return "", 204
 
 
-@api.get("/health")
+@api.get("/apartments/health")
 def health():
+    """Is this service running? Says nothing about the booking service."""
     return jsonify(status="ok")

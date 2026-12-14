@@ -4,7 +4,7 @@ Both pipelines run the same jobs: **GitHub Actions** (`.github/workflows/ci.yml`
 
 ## Jobs
 
-- **Docker tests**: builds the test image for each Python version from 3.9 to 3.13 and runs the unit tests inside it.
+- **Docker tests**: builds the test image for each Python version from 3.9 to 3.13 and runs the unit tests inside it. It also builds each service's own image and the CLI's, and checks that neither service's image contains the other service.
 - **Code coverage**: measures coverage with [coverage.py](https://coverage.readthedocs.io/) and fails if it drops below 90%. GitHub shows the report in the run summary and uploads it as the `coverage-html` artifact.
 - **HTTP API tests**: runs `api_tests/` against the app started with `devstack`.
 - **Browser tests**: installs Playwright and Chromium and runs the `e2e/` tests against the frontend.
@@ -14,6 +14,7 @@ Both pipelines run the same jobs: **GitHub Actions** (`.github/workflows/ci.yml`
   - an apartment change made while the bookings worker is stopped reaches the booking side once it is back, and booking events reach the apartments service;
   - Jaeger has a trace following a new booking from the request through RabbitMQ to the apartments worker (`scripts/check_traces.py`);
   - with the apartments service stopped, the API answers `503` while bookings keep working;
+  - with the apartments service paused, so it hangs instead of refusing connections, the gateway still answers `503` within seconds;
   - only the gateway is published, and with the booking service stopped apartments keep working while bookings and deletes answer JSON `503`;
   - the CLI works through the gateway, and the tests run via Compose.
 

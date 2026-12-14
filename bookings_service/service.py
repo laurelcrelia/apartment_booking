@@ -75,6 +75,10 @@ class BookingService:
                 raise ConflictError(f"Booking {booking_id} is already cancelled")
             return table.update(booking_id, status=CANCELLED)
 
+    def check_apartments(self) -> None:
+        """Raise ServiceUnavailableError unless the apartments service answers."""
+        self.apartments.check_health()
+
     # ---------- helpers ----------
 
     def _require_apartment(self, apt_id: int) -> None:

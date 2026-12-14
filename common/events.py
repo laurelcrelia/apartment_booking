@@ -59,3 +59,10 @@ def decode(body: bytes) -> dict:
         if not isinstance(value, int) or isinstance(value, bool):
             raise ValueError(f"event data has no integer '{key}'")
     return event
+
+
+def require_fields(event: dict, fields) -> None:
+    """Raise ValueError if the event's data has no value for one of the fields."""
+    missing = [f for f in fields if event["data"].get(f) is None]
+    if missing:
+        raise ValueError(f"{event['type']} data has no {', '.join(missing)}")

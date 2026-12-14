@@ -26,23 +26,28 @@ jobs:
 
       - name: Build test image
         run: >
-          docker build --target test
+          docker build -f tests/Dockerfile
           --build-arg PYTHON_VERSION=${{ matrix.python-version }}
-          -t apartment-booking:test-py${{ matrix.python-version }} .
+          -t apartment-booking-tests:py${{ matrix.python-version }} .
 
       - name: Run tests in container
-        run: docker run --rm apartment-booking:test-py${{ matrix.python-version }}
+        run: docker run --rm apartment-booking-tests:py${{ matrix.python-version }}
 
-      - name: Build runtime image
-        run: >
-          docker build
-          --build-arg PYTHON_VERSION=${{ matrix.python-version }}
-          -t apartment-booking:py${{ matrix.python-version }} .
+      - name: Build each service's image and the CLI's
+        run: |
+          for name in apartments_service bookings_service booking_cli; do
+            docker build -f $name/Dockerfile --build-arg PYTHON_VERSION=${{ matrix.python-version }} -t ci-$name .
+          done
+
+      - name: Each image holds only its own service
+        run: |
+          docker run --rm ci-apartments_service python -c "import apartments_service.app, apartments_service.worker"
+          docker run --rm ci-bookings_service python -c "import bookings_service.app, bookings_service.worker"
+          docker run --rm ci-apartments_service test ! -e bookings_service
+          docker run --rm ci-bookings_service test ! -e apartments_service
 
       - name: Smoke test CLI
-        run: >
-          docker run --rm --entrypoint python
-          apartment-booking:py${{ matrix.python-version }} booking.py --help
+        run: docker run --rm ci-booking_cli --help
 
   coverage:
     name: Code coverage
@@ -176,10 +181,24 @@ jobs:
         run: |
           docker compose stop apartments
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/api/apartments)" = 503
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/api/health)" = 503
+          curl -fsS http://localhost:8000/api/bookings/health
           curl -fsS -X POST -H 'Content-Type: application/json' \
             -d "{\"apartment_id\": $ID, \"check_in\": \"2099-12-10\", \"check_out\": \"2099-12-11\"}" \
             http://localhost:8000/api/bookings
           docker compose start apartments
+          docker compose up -d --wait
+
+      - name: A service that hangs gives 503 within seconds, bookings keep working
+        run: |
+          docker compose pause apartments   # accepts connections but never answers
+          test "$(curl -s --max-time 15 -o body.json -w '%{http_code}' http://localhost:8000/api/apartments)" = 503
+          grep -q '"service_unavailable"' body.json
+          curl -fsS --max-time 5 http://localhost:8000/api/bookings > /dev/null
+          docker compose unpause apartments
+          # Its health checks failed while paused, and `up --wait` gives up on an unhealthy
+          # container at once; a restart makes it start over.
+          docker compose restart apartments
           docker compose up -d --wait
 
       - name: Gateway routes by path; with the booking service down only its parts fail
