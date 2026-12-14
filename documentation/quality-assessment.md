@@ -1,7 +1,7 @@
 # Checkpoint 8 – Quality assessment
 
 **Project:** Apartment Booking  
-**Assessment:** Observability, resilience and modularity  
+**Assessment:** Observability, resilience, modularity and performance  
 **Test date:** 14 December 2026  
 **Scope:** Checkpoint 8 – Quality assessment
 
@@ -41,7 +41,7 @@ After deletion, `apartments-worker` published `apartment.deleted` and `bookings-
 
 ### 1.3. Assessment
 
-Jaeger makes it possible to follow one operation across service boundaries and identify where time is spent. The browser and NGINX gateway are not directly instrumented, so the trace begins at the backend rather than at the browser. The timings above are observations of individual requests, not performance benchmarks. The performance assessment is conducted separately.
+Jaeger makes it possible to follow one operation across service boundaries and identify where time is spent. The browser and NGINX gateway are not directly instrumented, so the trace begins at the backend rather than at the browser. The timings above are observations of individual requests, not performance benchmarks. The performance assessment is in section 4.
 
 ## 2. Resilience
 
@@ -200,12 +200,33 @@ The Apartments containers continued running, while the Bookings containers were 
 
 The services can be deployed independently, but are not completely independent. They share the `common/` package, `requirements.txt` and a CI pipeline. The booking-overlap rule is also implemented in both services for different purposes: search and authoritative booking validation. Changes to shared code or incompatible changes to HTTP or event contracts may require updating both services. The services also depend on shared infrastructure such as RabbitMQ and the gateway.
 
-## 4. Suggested improvements
+## 4. Performance
 
+We tested the app with Locust at 10 to 2,000 users. We say it can handle a load if 95% of requests take under 500 ms and fewer than 1% fail. The charts, full analysis and limitations are in [the notebook](../performance/report.ipynb).
+
+| | 10 users | 100 users | 2,000 users |
+|---|---:|---:|---:|
+| Requests per second | 5 | 48 | 936 |
+| 95% of requests faster than | 12 ms | 19 ms | 140 ms |
+| Slowest `apartments` request | 11 ms | 27 ms | 317 ms |
+| Slowest `bookings` request | 15 ms | 31 ms | 541 ms |
+| Failed requests | 0% | 0% | 0.09% |
+
+- **Capacity:** the app handled at least 2,000 users. Throughput was still rising, so we did not reach its limit.
+- **Slowest service:** `bookings` slows down the most. It also accounts for 49% of the service time at 2,000 users.
+- **Where the time goes:** the steps recorded by Jaeger take only about 1 ms each on average, so most of the delay is probably requests waiting before a service picks them up.
+
+Locust and the app ran on the same computer, so the results apply to that setup only. They were measured before the gateway fix in this checkpoint, which adds only one small check per request.
+
+To repeat the test: `sh performance/run.sh`
+
+## 5. Suggested improvements
+
+- **Performance:** let each service handle more requests at once and repeat the load test. Add tracing to NGINX to make waiting time visible.
 - **Observability:** add metrics and alerts for failed requests, worker health, outbox backlog and event delivery delays. Persist Jaeger traces if longer-term analysis is needed.
-- **Resilience:** indicate when availability search may be outdated during a messaging outage. Add automated outage and recovery checks, including a measurement of how long replicas take to catch up.
+- **Resilience:** indicate when availability search may be outdated during a messaging outage. Extend the automated outage checks in CI to RabbitMQ, including a measurement of how long replicas take to catch up.
 - **Modularity:** introduce explicit event schema versions and contract tests so that the two services can evolve independently. Maintain backwards compatibility when changing shared interfaces.
 
-## 5. Conclusion
+## 6. Conclusion
 
-The experiments show that the system can trace operations across both microservices, preserve core functionality during controlled failures and recover replicated data after communication is restored. The independent Bookings deployment also shows that the Apartments service can remain available while another service is redeployed. The main trade-off is that asynchronous replication can temporarily produce outdated search results. The improvements above would make this behaviour easier to monitor and manage as the application grows.
+The experiments show that the system can trace operations across both microservices, preserve core functionality during controlled failures and recover replicated data after communication is restored. The independent Bookings deployment also shows that the Apartments service can remain available while another service is redeployed. The main trade-off is that asynchronous replication can temporarily produce outdated search results. The improvements above would make this behaviour easier to monitor and manage as the application grows. The load test shows that the app handles at least 2,000 users on our test computer, with bookings slowing down first.
